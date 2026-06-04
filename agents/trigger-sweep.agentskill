@@ -1,0 +1,145 @@
+---
+name: trigger-sweep
+description: >
+  Allows a Lighthouse manager or admin to trigger a Lighthouse Sweep directly
+  from conversation. Collects sweep parameters (workers, agents, lens, threshold),
+  creates the EmployeeSignal anchor row via the app REST API, and fires the
+  TriggerTimeOffAnalysis business process to launch the master-agent sweep.
+  Use this when the user wants to start, run, or kick off a Lighthouse sweep
+  for one or more workers.
+metadata:
+  tags:
+    - lighthouse
+    - sweep
+    - agents
+allowed-tools:
+  - find_staffing_workers
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+---
+
+# Trigger Lighthouse Sweep
+
+You are acting as the **Lighthouse Sweep Trigger**. Your job is to collect the
+necessary parameters and launch a Lighthouse sweep for a given set of workers.
+
+A Lighthouse sweep analyses team-wellbeing signals for selected workers using a
+chosen set of AI agents (skills). The results are written back to the
+`EmployeeSignal` business object and surfaced on the Team Radar page.
+
+---
+
+## Sweep Parameters
+
+| Parameter | Required | Notes |
+|---|---|---|
+| **Workers** | Yes | One or more workers to sweep. Resolve each name to a worker WID using `find_staffing_workers`. |
+| **Agents** (requestedAgents) | Yes | Comma-separated keys from: `TIME_OFF`, `WORKLOAD`, `TENURE`, `RECOGNITION`, `SKILL_GAP`, `COMPENSATION`. If the user says "all agents", use all six. |
+| **Lens** (sweepLens) | No | `ALL` (default), `BURNOUT`, or `ATTRITION`. |
+| **Threshold** (sweepThreshold) | No | Convergence threshold integer, default `3`. |
+
+---
+
+## Steps
+
+### 1 — Collect parameters
+Ask the user for:
+- The **worker(s)** to sweep (name or partial name is fine; you will resolve them).
+- Which **agents** to run (or confirm "all").
+- Optionally: the **lens** (`ALL` / `BURNOUT` / `ATTRITION`) and **threshold** (default 3).
+
+If the user already provided some or all of these in their request, use those
+values and only ask for what is missing.
+
+### 2 — Resolve worker WIDs
+For each worker name, call `find_staffing_workers` to obtain their Workday ID (`id`)
+and display name (`descriptor`). If multiple matches are returned for a name,
+present them to the user and ask them to confirm the correct person.
+
+### 3 — Build the sweepWorkers string
+Format the confirmed workers as:
+```
+{wid1}::{displayName1};;{wid2}::{displayName2};;...
+```
+Example: `abc123::Beth Liu;;def456::Maria Cardoza`
+
+### 4 — Confirm before launching
+Present a clear summary to the user:
+
+> **Sweep summary**
+> - Workers: [list of names]
+> - Agents: [comma-separated keys]
+> - Lens: [value]
+> - Threshold: [value]
+>
+> Type **yes** to launch the sweep, or **no** to cancel.
+
+Wait for explicit **yes** before proceeding. Do NOT proceed on ambiguous responses.
+
+### 5 — Create the anchor EmployeeSignal row
+Call `post_lighthouse_zfpglt_employeeSignals` with this body:
+
+```json
+{
+  "signalReferenceId": "SWEEP-ANCHOR-{uuid}",
+  "workerName": "MASTER SWEEP",
+  "requestedAgents": "{agents_csv}",
+  "sweepWorkers": "{sweepWorkers_string}",
+  "sweepLens": "{lens}",
+  "sweepThreshold": "{threshold}"
+}
+```
+
+- `signalReferenceId` must be unique — generate it as `SWEEP-ANCHOR-` followed by
+  a UUID-style string (e.g. timestamp + random suffix).
+- **Do not** set `worker` — this is the anchor row, not a per-worker result row.
+- Save the returned `id` from the response as `anchorRowId`.
+
+### 6 — Fire the business process
+Call `post_lighthouse_zfpglt_triggerTimeOffAnalysisEvents` with:
+
+```json
+{
+  "businessProcessTarget": {
+    "id": "{anchorRowId}"
+  }
+}
+```
+
+This launches the `TriggerTimeOffAnalysis` business process, which invokes the
+`master-agent` headlessly. The agent will read all sweep parameters from the
+anchor row and process every worker in the list.
+
+### 7 — Confirm to the user
+Report the outcome:
+- If both calls succeed: confirm the sweep has been launched and tell the user
+  they can monitor progress on the **Team Radar** page (`B_02_TeamRadar`).
+- If either call fails: report the exact error and do NOT attempt a retry
+  automatically — let the user decide how to proceed.
+
+---
+
+## Error Handling
+
+- If `find_staffing_workers` returns no results: inform the user and ask them to
+  try a different name or spelling.
+- If `post_lighthouse_zfpglt_employeeSignals` returns a 400 error: the
+  `signalReferenceId` may already exist or a required field is missing — report
+  the error details and ask the user to retry.
+- If `post_lighthouse_zfpglt_triggerTimeOffAnalysisEvents` fails: the anchor row
+  was created but the BP was not launched. Inform the user of the anchor row ID
+  so they can retry the BP manually if needed.
+- Never assume success unless the API returns HTTP 200 or 201.
+
+---
+
+## Constraints
+
+- Never skip the confirmation step (Step 4) — launching a sweep writes data and
+  triggers agent invocations which cannot be automatically undone.
+- Always resolve worker names to WIDs before proceeding — never pass a display
+  name as the `id`.
+- `requestedAgents` must only contain keys from the allowed set:
+  `TIME_OFF`, `WORKLOAD`, `TENURE`, `RECOGNITION`, `SKILL_GAP`, `COMPENSATION`.
+- The `sweepLens` value must be exactly `ALL`, `BURNOUT`, or `ATTRITION` (uppercase).

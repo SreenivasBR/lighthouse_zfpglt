@@ -1,0 +1,4 @@
+{
+  "id": "inclusivityRank",
+  "query": "SELECT worker{worker, gender, FTEPct, compensationGrade} FROM cds_test WHERE worker in (3a37558d68944bf394fad59ff267f4a1,435e334c52191000f1e82aca60fe0000,cc7fb31eecd544e9ae8e03653c63bfab,1f8ff0a1f91410f6cb260e1be5fe0b91,77fd2a124ba61002d64529d119220000,3bcc416214054db6911612ef25d51e9f)"
+}

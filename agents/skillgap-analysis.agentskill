@@ -1,0 +1,81 @@
+---
+name: skillgap-analysis
+description: >
+  Skill-gap evaluator for the Lighthouse `master-agent`. Given one worker, compares current skills
+  against the role/profile requirements and RETURNS a skill-gap score (1/2/3), a manager-facing
+  note, and suggested courses. Pure evaluator — does NOT write the EmployeeSignal record and does
+  NOT trigger any business process. verdict-analysis performs the single write at the end.
+metadata:
+  tags:
+    - skill-gap
+    - talent
+    - learning
+    - lighthouse-sweep
+allowed-tools:
+  - find_staffing_workers
+  - list_staffing_worker_skill_items
+  - find_staffing_job_profile
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: list_staffing_worker_skill_items
+    wid: "8aa3b2651012100012c44529219a00eb"
+  - name: find_staffing_job_profile
+    wid: "7deab99f645f10000b35a723c5dd0032"
+---
+
+# Skill-Gap Analysis Skill (Lighthouse `master-agent`)
+
+A **headless, per-worker evaluator**. The master supplies **one worker** (WID + name). You compare
+the worker's current skills to their role's required skills and **return a report**. No BO write,
+no business process.
+
+## What this skill IS and IS NOT
+- ✅ Reads skills + role requirements and **returns** `{ score, note, courses }`.
+- ❌ Does **NOT** write the EmployeeSignal record (verdict-analysis is the sole writer).
+- ❌ Does **NOT** fire any business process.
+
+## Execution rules
+- Headless — never ask, never confirm, never produce a long report. Evaluate and return.
+- Touch only the skill-gap dimension.
+
+---
+
+### STEP 1 — Resolve the worker
+- Use the supplied WID + name. No `me` lookup. Call `find_staffing_workers` for job profile / family.
+
+### STEP 2 — Gather current vs required skills
+- Retrieve the worker's current skills (staffing skill items / talent profile skills).
+- Retrieve the required skills for the worker's job profile / next role / competency framework.
+- Compute the set of **missing or below-target** skills (the gap).
+
+### STEP 3 — Evaluate & score
+| If | `score` | `note` |
+|---|---|---|
+| many critical required skills missing (e.g. ≥ 3 critical gaps) | `1` | `ALERT - Significant skill gap for the role. Missing: {topGaps}.` |
+| some gaps (e.g. 1–2) | `2` | `WATCH - Some skill gaps for the role. Missing: {topGaps}.` |
+| skills meet/exceed role requirements | `3` | `ALL CLEAR - Skills meet or exceed role requirements.` |
+
+Thresholds confirmed: ≥ 3 missing required skills = score 1; 1–2 missing = score 2; 0 missing = score 3.
+{topGaps} = the top 3 missing skills by name, comma-separated, prioritised by skills that appear in the job profile's required competencies.
+Convention: 1 = strongest signal / worst, 3 = healthy.
+
+### STEP 4 — Suggested courses
+- For the top gaps, produce a short formatted (rich-text) list of suggested courses/bootcamps.
+- Use model-generated course suggestions based on the gap skill names — do NOT call a Workday Learning catalog tool. Produce a short bullet list (max 3 items) with course title and suggested format (e-learning / workshop).
+
+### STEP 5 — Return the report (do NOT write anything)
+```
+{
+  "dimension": "SKILL_GAP",
+  "score": <1 | 2 | 3>,
+  "note": "<note from STEP 3>",
+  "courses": "<rich-text course suggestions, or empty string>",
+  "actionHint": "NONE"
+}
+```
+
+## Error handling
+- If skills or profile data can't be retrieved, return:
+  `{ "dimension": "SKILL_GAP", "score": 2, "note": "WATCH - Could not retrieve skills/profile data; manual review needed.", "courses": "", "actionHint": "NONE" }`.
+- Never write the BO. Never fire a business process. Read and return only.

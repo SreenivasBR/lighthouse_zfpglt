@@ -1,0 +1,24 @@
+{
+  "id": "A_01_lighthouseWmoCard",
+  "header": {
+    "title": "Women & Minorities",
+    "subtitle": "Surface early signals across your diverse team."
+  },
+  "body": {
+    "type": "imageCard",
+    "endPoint": {
+      "name": "lighthouseWmoImage",
+      "baseUrlType": "lighthouseImages",
+      "url": "lighthouse_wmo.png",
+      "authType": "noAuth"
+    }
+  },
+  "footer": [
+    {
+      "label": "Initiate",
+      "taskReference": {
+        "taskId": "C_00_WmoDashboard"
+      }
+    }
+  ]
+}

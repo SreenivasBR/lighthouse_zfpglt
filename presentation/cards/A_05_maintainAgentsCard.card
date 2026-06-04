@@ -1,0 +1,25 @@
+{
+  "id": "A_05_maintainAgentsCard",
+  "header": {
+    "title": "Manage Agents",
+    "subtitle": "View and maintain the list of Lighthouse agents.",
+    "icon": "wd-accent-circuit-board"
+  },
+  "body": {
+    "type": "imageCard",
+    "endPoint": {
+      "name": "lighthouseAdminImage",
+      "baseUrlType": "lighthouseImages",
+      "url": "lighthouse_admin.png",
+      "authType": "noAuth"
+    }
+  },
+  "footer": [
+    {
+      "label": "Open",
+      "taskReference": {
+        "taskId": "S_02_MaintainAgents"
+      }
+    }
+  ]
+}

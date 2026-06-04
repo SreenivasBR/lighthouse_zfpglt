@@ -1,0 +1,23 @@
+{
+  "id": "A_04_directReportsReportCard",
+  "header": {
+    "title": "My Direct Reports",
+    "subtitle": "Risk levels and agent verdicts across the people who report to you.",
+    "icon": "wd-accent-team",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "View report",
+        "taskReference": {
+          "taskId": "A_04_Reporting"
+        }
+      }
+    ]
+  }
+}

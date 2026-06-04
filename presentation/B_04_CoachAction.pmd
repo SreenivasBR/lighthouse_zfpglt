@@ -1,0 +1,356 @@
+{
+  "id": "B_04_CoachAction",
+  "include": [
+    "lighthouseData.script"
+  ],
+  "endPoints": [
+    {
+      "name": "myDirectReports",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "myDirectReports"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - The current user's direct reports; the coach target worker is matched from this list by personId"
+    },
+    {
+      "name": "employeeSignals",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "employeeSignals"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - Agent-written signal records (scores, notes, lens, risk, top driver) from the EmployeeSignal BO, joined to the coach target by worker WID"
+    }
+  ],
+  "onLoad": "<% pageVariables.signalMap = {:}; (employeeSignals.data ?? []).forEach(s => { if (!empty s.worker && !empty s.worker.id) { pageVariables.signalMap[s.worker.id] = s; } }); var workerMap = {:}; (myDirectReports.data ?? []).forEach(w => { if (!empty w.worker && !empty w.worker.id) { workerMap[w.worker.id] = w; } }); pageVariables.person = !empty workerMap[queryParams.personId] ? workerMap[queryParams.personId] : null; if (!empty pageVariables.person) { var sig = pageVariables.signalMap[queryParams.personId]; if (!empty sig) { pageVariables.person.lens = sig.lens; pageVariables.person.riskLevel = sig.riskLevel; pageVariables.person.topDriver = sig.topDriver; pageVariables.person.timeOffNote = sig.timeOffNote; pageVariables.person.workloadNote = sig.workloadNote; pageVariables.person.tenureNote = sig.tenureNote; pageVariables.person.recognitionNote = sig.recognitionNote; pageVariables.person.skillGapNote = sig.skillGapNote; pageVariables.person.compNote = sig.compNote; } } pageVariables.defaultPlay = lighthouseData.suggestedPlayId(pageVariables.person); true; %>",
+  "outboundData": {
+    "outboundEndPoints": [
+      {
+        "name": "logAction",
+        "baseUrlType": "workday-app",
+        "url": "<% 'coachingActions' %>",
+        "authType": "sso",
+        "httpMethod": "POST",
+        "exclude": "<% !logActionBtn.getValue() %>",
+        "onSend": "<% var play = !empty playTypeInput.value ? playTypeInput.value[0] : 'COMP_REVIEW'; var workerName = !empty pageVariables.person && !empty pageVariables.person.worker ? (pageVariables.person.worker.descriptor ?? '') : ''; self.data = {:}; self.data.status = 'LOGGED'; self.data.playType = play; self.data.actionName = play + ' - ' + workerName; true; %>"
+      },
+      {
+        "type": "outboundVariable",
+        "name": "coachFlowVars",
+        "variableScope": "FLOW",
+        "values": [
+          {
+            "outboundPath": "LogAction",
+            "value": "<% logActionBtn.getValue() %>"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "pageType": "edit",
+    "title": {
+      "type": "title",
+      "label": "<% !empty pageVariables.person && !empty pageVariables.person.worker ? 'Coach — ' + (pageVariables.person.worker.descriptor ?? 'Worker') : 'Coach' %>"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "coachContext",
+          "enabled": false,
+          "value": "<% if (empty pageVariables.person) return '<p>No person selected.</p>'; var lvl = pageVariables.person.riskLevel ?? ''; var known = lvl == 'ELEVATED' || lvl == 'WATCH' || lvl == 'ALL_CLEAR'; var riskHtml = known ? '<span style=\\'color:' + lighthouseData.riskColor(lvl) + ';\\'><b>' + lvl + '</b></span>' : 'Not Available'; return '<p><b>' + (!empty pageVariables.person.worker ? (pageVariables.person.worker.descriptor ?? 'Worker') : 'Worker') + '</b> · ' + riskHtml + ' · suggested: ' + lighthouseData.suggestedPlay(pageVariables.person) + '</p>'; %>"
+        },
+        {
+          "type": "instanceList",
+          "id": "playTypeInput",
+          "label": "Choose a play",
+          "selectedValues": "<% [pageVariables.defaultPlay ?? 'APPRECIATION'] %>",
+          "onChange": "<% var p = !empty playTypeInput.value ? playTypeInput.value[0] : ''; compPlayFs.setVisible(p == 'COMP_REVIEW'); apprPlayFs.setVisible(p == 'APPRECIATION'); timeOffPlayFs.setVisible(p == 'TIME_OFF'); workloadPlayFs.setVisible(p == 'WORKLOAD'); growthPlayFs.setVisible(p == 'GROWTH'); coursesPlayFs.setVisible(p == 'COURSES'); true; %>",
+          "instanceList": [
+            {
+              "id": "COMP_REVIEW",
+              "descriptor": "Request a compensation change"
+            },
+            {
+              "id": "APPRECIATION",
+              "descriptor": "Send an appreciation"
+            },
+            {
+              "id": "TIME_OFF",
+              "descriptor": "Suggest time off"
+            },
+            {
+              "id": "WORKLOAD",
+              "descriptor": "Rebalance workload"
+            },
+            {
+              "id": "GROWTH",
+              "descriptor": "Growth conversation"
+            },
+            {
+              "id": "COURSES",
+              "descriptor": "Recommend courses"
+            }
+          ]
+        },
+        {
+          "type": "fieldSet",
+          "id": "compPlayFs",
+          "title": "Compensation change",
+          "horizontal": false,
+          "visible": "<% !empty playTypeInput.value && playTypeInput.value[0] == 'COMP_REVIEW' %>",
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "compFlag",
+              "value": "<% !empty pageVariables.person ? 'Compensation agent: ' + (pageVariables.person.compNote ?? 'Not Available') : '' %>"
+            },
+            {
+              "type": "instanceList",
+              "id": "requestedActionInput",
+              "label": "Requested Action",
+              "selectedValues": "<% ['MARKET_ADJUSTMENT'] %>",
+              "instanceList": [
+                {
+                  "id": "MARKET_ADJUSTMENT",
+                  "descriptor": "Market adjustment to peer median"
+                },
+                {
+                  "id": "OFF_CYCLE_INCREASE",
+                  "descriptor": "Off-cycle increase"
+                },
+                {
+                  "id": "BAND_REVIEW",
+                  "descriptor": "Review pay band for the level"
+                }
+              ]
+            },
+            {
+              "type": "richText",
+              "id": "justificationInput",
+              "label": "Justification",
+              "value": "Requesting a review to bring pay in line with market for this role and tenure."
+            }
+          ]
+        },
+        {
+          "type": "fieldSet",
+          "id": "apprPlayFs",
+          "title": "Appreciation",
+          "horizontal": false,
+          "visible": "<% !empty playTypeInput.value && playTypeInput.value[0] == 'APPRECIATION' %>",
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "apprFlag",
+              "value": "<% !empty pageVariables.person ? 'Recognition agent: ' + (pageVariables.person.recognitionNote ?? 'Not Available') : '' %>"
+            },
+            {
+              "type": "instanceList",
+              "id": "badgeInput",
+              "label": "Badge",
+              "selectedValues": "<% ['STAR'] %>",
+              "instanceList": [
+                {
+                  "id": "STAR",
+                  "descriptor": "Star"
+                },
+                {
+                  "id": "ROCKET",
+                  "descriptor": "Rocket"
+                },
+                {
+                  "id": "HEART",
+                  "descriptor": "Heart"
+                },
+                {
+                  "id": "TROPHY",
+                  "descriptor": "Trophy"
+                }
+              ]
+            },
+            {
+              "type": "number",
+              "id": "pointsInput",
+              "label": "Points",
+              "fractionDigits": 0,
+              "value": "<% 100 %>"
+            },
+            {
+              "type": "richText",
+              "id": "apprMessage",
+              "label": "Message",
+              "value": "Thank you for the impact you've had this quarter — it hasn't gone unnoticed.",
+              "aiPrompt": {
+                "buttons": [
+                  {
+                    "label": "Draft from my notes",
+                    "dependencyTags": [
+                      "apprMessage"
+                    ],
+                    "prompt": "<% `Turn these rough notes into a warm, specific, professional appreciation message. Expand them into a complete note, friendly tone, no jargon: {{apprMessage.value}}` %>"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "fieldSet",
+          "id": "timeOffPlayFs",
+          "title": "Suggest time off",
+          "horizontal": false,
+          "visible": "<% !empty playTypeInput.value && playTypeInput.value[0] == 'TIME_OFF' %>",
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "timeOffFlag",
+              "value": "<% !empty pageVariables.person ? 'Time-Off agent: ' + (pageVariables.person.timeOffNote ?? 'Not Available') : '' %>"
+            },
+            {
+              "type": "richText",
+              "id": "timeOffMessage",
+              "label": "Note to encourage time off",
+              "value": "You've been pushing hard — please take some well-earned time off. Your wellbeing comes first."
+            }
+          ]
+        },
+        {
+          "type": "fieldSet",
+          "id": "workloadPlayFs",
+          "title": "Rebalance workload",
+          "horizontal": false,
+          "visible": "<% !empty playTypeInput.value && playTypeInput.value[0] == 'WORKLOAD' %>",
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "workloadFlag",
+              "value": "<% !empty pageVariables.person ? 'Workload agent: ' + (pageVariables.person.workloadNote ?? 'Not Available') : '' %>"
+            },
+            {
+              "type": "richText",
+              "id": "workloadMessage",
+              "label": "Workload rebalancing plan",
+              "value": "Let's protect focus time on your calendar and redistribute a couple of commitments this sprint."
+            }
+          ]
+        },
+        {
+          "type": "fieldSet",
+          "id": "growthPlayFs",
+          "title": "Growth conversation",
+          "horizontal": false,
+          "visible": "<% !empty playTypeInput.value && playTypeInput.value[0] == 'GROWTH' %>",
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "growthFlag",
+              "value": "<% !empty pageVariables.person ? 'Tenure - Change agent: ' + (pageVariables.person.tenureNote ?? 'Not Available') : '' %>"
+            },
+            {
+              "type": "richText",
+              "id": "growthMessage",
+              "label": "Talking points for the next 1:1",
+              "value": "Let's talk about where you want to grow next and what the path to the next level looks like.",
+              "aiPrompt": {
+                "buttons": [
+                  {
+                    "label": "Draft from my notes",
+                    "dependencyTags": [
+                      "growthMessage"
+                    ],
+                    "prompt": "<% `Turn these rough notes into supportive, structured talking points for a growth-focused 1:1. Expand into a complete, encouraging message, no jargon: {{growthMessage.value}}` %>"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "fieldSet",
+          "id": "coursesPlayFs",
+          "title": "Recommend courses",
+          "horizontal": false,
+          "visible": "<% !empty playTypeInput.value && playTypeInput.value[0] == 'COURSES' %>",
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "coursesFlag",
+              "value": "<% !empty pageVariables.person ? 'Skill-Gap agent: ' + (pageVariables.person.skillGapNote ?? 'Not Available') : '' %>"
+            },
+            {
+              "type": "richText",
+              "id": "coursesMessage",
+              "label": "Suggested development plan",
+              "value": "Based on your goals, here are a couple of bootcamps that would build market-ready skills for the next role.",
+              "aiPrompt": {
+                "buttons": [
+                  {
+                    "label": "Draft from my notes",
+                    "dependencyTags": [
+                      "coursesMessage"
+                    ],
+                    "prompt": "<% `Turn these rough notes into an encouraging development plan recommending courses and bootcamps for market readiness. Expand into a complete message: {{coursesMessage.value}}` %>"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": [
+        {
+          "type": "editButtonBar",
+          "editButtons": [
+            {
+              "type": "editButton",
+              "buttonType": "PRIMARY",
+              "id": "logActionBtn",
+              "label": "Log Action"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

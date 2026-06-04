@@ -1,0 +1,403 @@
+{
+  "id": "B_01_ScanSetup",
+  "include": [
+    "lighthouseData.script"
+  ],
+  "endPoints": [
+    {
+      "name": "myDirectReports",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "myDirectReports"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - The current user's direct reports (returns rows only if they have any, i.e. are a manager)"
+    },
+    {
+      "name": "myOrganization",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "myOrganization"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - Workers across the current user's full organization (all levels), used for the ORG sweep scope"
+    },
+    {
+      "name": "employeeSignals",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "employeeSignals"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - Agent-written signal records (lens, risk, top driver) from the EmployeeSignal BO, joined to workers by worker WID"
+    }
+  ],
+  "onLoad": "<% pageVariables.signalMap = {:}; (employeeSignals.data ?? []).forEach(s => { if (!empty s.worker && !empty s.worker.id) { pageVariables.signalMap[s.worker.id] = s; } }); var attachSignals = list => (list ?? []).map(w => { var sig = !empty w.worker && !empty w.worker.id ? pageVariables.signalMap[w.worker.id] : null; w.lens = !empty sig && !empty sig.lens ? sig.lens : 'Not Available'; w.riskLevel = !empty sig && !empty sig.riskLevel ? sig.riskLevel : 'Not Available'; return w; }); pageVariables.directs = attachSignals(myDirectReports.data); pageVariables.org = attachSignals(myOrganization.data); pageVariables.scope = 'DIRECTS'; pageVariables.roster = pageVariables.directs; true; %>",
+  "outboundData": {
+    "outboundEndPoints": [
+      {
+        "type": "outboundVariable",
+        "name": "sweepFlowVars",
+        "variableScope": "FLOW",
+        "values": [
+          {
+            "outboundPath": "StartSweep",
+            "value": "<% startSweepBtn.getValue() %>"
+          },
+          {
+            "outboundPath": "selectedWorkerIds",
+            "value": "<% rosterGrid.getSelectedRows().map(r => r.get('rosterNameCol').get('rosterWid').value).join(',') %>"
+          }
+        ]
+      },
+      {
+        "name": "createSignalForBp",
+        "baseUrlType": "workday-app",
+        "url": "<% 'employeeSignals' %>",
+        "httpMethod": "POST",
+        "authType": "sso",
+        "exclude": "<% !startSweepBtn.getValue() || empty agentsInput.value %>",
+        "onSend": "<% var sel = rosterGrid.getSelectedRows(); var first = !empty sel && !empty sel[0] ? sel[0] : null; var workerId = !empty first ? (first.get('rosterNameCol').get('rosterWid').value ?? '') : ''; var workerName = !empty first ? (first.get('rosterNameCol').get('rosterNameText').value ?? '') : ''; var refId = 'SIG-' + workerId + '-' + string:uuid(); var agentsCsv = !empty agentsInput.value ? agentsInput.value.join(',') : ''; var payload = { 'signalReferenceId' : refId, 'worker' : { 'id' : workerId }, 'workerName' : workerName, 'requestedAgents' : agentsCsv }; console.debug('CREATE SIGNAL refId=' + refId + ' | requestedAgents=' + agentsCsv + ' | ' + payload.toString()); return payload; %>",
+        "failOnStatusCodes": [
+          {
+            "code": "400"
+          },
+          {
+            "code": "403"
+          },
+          {
+            "code": "500"
+          }
+        ],
+        "_info": "Endpoint 1 of 2 - POSTs the selected worker into the EmployeeSignal BO with requestedAgents = the checkbox selection (CSV). worker takes { id } only. signalReferenceId = SIG-{workerId}-{uuid} (unique per scan). The master agent reads requestedAgents off this row and runs only those skills. Returns the record whose .id becomes the BP target below."
+      },
+      {
+        "name": "triggerTimeOffAnalysis",
+        "baseUrlType": "workday-app",
+        "url": "<% 'triggerTimeOffAnalysisEvents' %>",
+        "httpMethod": "POST",
+        "authType": "sso",
+        "exclude": "<% !startSweepBtn.getValue() || empty agentsInput.value || empty createSignalForBp.id %>",
+        "onSend": "<% var payload = { 'businessProcessTarget' : { 'id' : createSignalForBp.id } }; console.debug('BP PAYLOAD = ' + payload.toString()); return payload; %>",
+        "failOnStatusCodes": [
+          {
+            "code": "400"
+          },
+          {
+            "code": "403"
+          }
+        ],
+        "_info": "Endpoint 2 of 2 - Launches the TriggerTimeOffAnalysis BP. businessProcessTarget.id is the EmployeeSignal record WID from createSignalForBp. The agent reads the worker off that row and PATCHes it with score + note."
+      }
+    ],
+    "responseErrorDetail": {
+      "errorSummary": "<% 'Time-Off sweep failed - see console for the failing endpoint and payload' %>"
+    }
+  },
+  "presentation": {
+    "pageType": "edit",
+    "title": {
+      "type": "title",
+      "label": "Configure the Sweep"
+    },
+    "body": {
+      "type": "multiStepLayout",
+      "id": "setupSteps",
+      "steps": [
+        {
+          "type": "layoutSection",
+          "id": "scopeStep",
+          "children": [
+            {
+              "type": "fieldSet",
+              "id": "scopeFs",
+              "title": "1 - Team Scope",
+              "horizontal": false,
+              "children": [
+                {
+                  "type": "readOnlyText",
+                  "id": "scopeHelp",
+                  "value": "Lighthouse will sweep your direct team. Confirm the scope below."
+                },
+                {
+                  "type": "instanceList",
+                  "id": "scopeInput",
+                  "label": "Sweep Scope",
+                  "selectedValues": "<% ['DIRECTS'] %>",
+                  "onChange": "<% pageVariables.scope = !empty scopeInput.value ? scopeInput.value[0] : ''; pageVariables.roster = pageVariables.scope == 'ORG' ? (pageVariables.org ?? []) : (pageVariables.scope == 'DIRECTS' ? (pageVariables.directs ?? []) : []); rosterFs.setVisible(!empty pageVariables.scope); rosterGrid.setRows(pageVariables.roster); true; %>",
+                  "instanceList": [
+                    {
+                      "id": "DIRECTS",
+                      "descriptor": "My direct reports"
+                    },
+                    {
+                      "id": "ORG",
+                      "descriptor": "My full organization"
+                    }
+                  ]
+                },
+                {
+                  "type": "fieldSet",
+                  "id": "rosterFs",
+                  "horizontal": false,
+                  "visible": "<% !empty pageVariables.scope %>",
+                  "children": [
+                    {
+                      "type": "grid",
+                      "id": "rosterGrid",
+                      "label": "<% !empty pageVariables.scope && pageVariables.scope == 'ORG' ? 'My Organization' : 'My Direct Reports' %>",
+                      "rows": "<% pageVariables.roster ?? [] %>",
+                      "rowVariableName": "row",
+                      "currentRowVariable": "currentRow",
+                      "enabled": true,
+                      "selectionEnabled": true,
+                      "maxRowSelection": "50",
+                      "isArrayOutBinding": true,
+                      "doNotAdd": true,
+                      "doNotRemove": true,
+                      "doNotRemoveRow": true,
+                      "columns": [
+                        {
+                          "type": "column",
+                          "columnId": "rosterNameCol",
+                          "label": "Team Member",
+                          "cellTemplate": {
+                            "type": "section",
+                            "id": "rosterNameSection",
+                            "children": [
+                              {
+                                "type": "text",
+                                "id": "rosterNameText",
+                                "value": "<% !empty row.worker ? (row.worker.descriptor ?? 'Not Available') : 'Not Available' %>",
+                                "enabled": false
+                              },
+                              {
+                                "type": "hidden",
+                                "id": "rosterWid",
+                                "value": "<% !empty row.worker ? (row.worker.id ?? '') : '' %>"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "columnId": "rosterLensCol",
+                          "label": "Lens",
+                          "cellTemplate": {
+                            "type": "text",
+                            "id": "rosterLensText",
+                            "value": "<% row.lens ?? 'Not Available' %>",
+                            "enabled": false
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "columnId": "rosterRiskCol",
+                          "label": "Risk",
+                          "cellTemplate": {
+                            "type": "richText",
+                            "id": "rosterRiskText",
+                            "value": "<% !empty row.riskLevel && row.riskLevel != 'Not Available' ? '<span style=\\'color:' + lighthouseData.riskColor(row.riskLevel) + ';\\'><b>' + row.riskLevel + '</b></span>' : '<span style=\\'color:black;\\'>Not Available</span>' %>",
+                            "enabled": false
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "layoutSection",
+          "id": "lensStep",
+          "children": [
+            {
+              "type": "fieldSet",
+              "id": "lensFs",
+              "title": "2 - Lens",
+              "horizontal": false,
+              "children": [
+                {
+                  "type": "readOnlyText",
+                  "id": "lensHelp",
+                  "value": "Choose which lens the agents apply when they synthesize signals. The lens narrows what the agents weigh; the threshold sets how many signals must line up before a flag is raised. Keep both lenses and a threshold of 3 for a balanced first sweep, then tighten the threshold to surface only the strongest cases."
+                },
+                {
+                  "type": "instanceList",
+                  "id": "lensInput",
+                  "label": "Risk Lens",
+                  "selectedValues": "<% ['ALL'] %>",
+                  "onChange": "<% var lens = !empty lensInput.value ? lensInput.value[0] : 'ALL'; var preset = lens == 'BURNOUT' ? ['TIME_OFF', 'WORKLOAD', 'TENURE'] : (lens == 'ATTRITION' ? ['RECOGNITION', 'SKILL_GAP', 'COMPENSATION'] : ['TIME_OFF', 'WORKLOAD', 'TENURE', 'RECOGNITION', 'SKILL_GAP', 'COMPENSATION']); agentsInput.setValue(preset); true; %>",
+                  "instanceList": [
+                    {
+                      "id": "ALL",
+                      "descriptor": "Both lenses"
+                    },
+                    {
+                      "id": "BURNOUT",
+                      "descriptor": "Wellbeing"
+                    },
+                    {
+                      "id": "ATTRITION",
+                      "descriptor": "Engagement"
+                    }
+                  ]
+                },
+                {
+                  "type": "readOnlyText",
+                  "id": "sensitivityHelp",
+                  "value": "Set how strict the sweep is on a 1-5 scale. Lower = stricter and more proactive; higher = more lenient. Strict (1) flags the smallest signals and triggers the most follow-up business processes (e.g. time-off requests, comp-change, recognition). Each step up relaxes the bar and triggers fewer actions. Lenient (5) reports the findings only and triggers no business processes at all. Balanced (3) is a sensible default for a first sweep."
+                },
+                {
+                  "type": "snapSlider",
+                  "id": "sensitivityInput",
+                  "label": "Sweep Strictness",
+                  "selectedValues": "<% ['3'] %>",
+                  "instanceList": [
+                    {
+                      "id": "1",
+                      "descriptor": "Strict"
+                    },
+                    {
+                      "id": "2",
+                      "descriptor": "Firm"
+                    },
+                    {
+                      "id": "3",
+                      "descriptor": "Balanced"
+                    },
+                    {
+                      "id": "4",
+                      "descriptor": "Relaxed"
+                    },
+                    {
+                      "id": "5",
+                      "descriptor": "Lenient"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "layoutSection",
+          "id": "agentsStep",
+          "children": [
+            {
+              "type": "fieldSet",
+              "id": "agentsFs",
+              "title": "3 - Agents to Run",
+              "horizontal": false,
+              "children": [
+                {
+                  "type": "readOnlyText",
+                  "id": "agentsHelp",
+                  "value": "Choose which agents sweep the team this run. The Synthesizer reads whatever the selected agents produce and writes the convergence verdict."
+                },
+                {
+                  "type": "checkBoxList",
+                  "id": "agentsInput",
+                  "label": "Agents",
+                  "selectedValues": "<% ['TIME_OFF', 'WORKLOAD', 'TENURE', 'RECOGNITION', 'SKILL_GAP', 'COMPENSATION'] %>",
+                  "instanceList": [
+                    {
+                      "id": "TIME_OFF",
+                      "descriptor": "Time-Off Agent"
+                    },
+                    {
+                      "id": "WORKLOAD",
+                      "descriptor": "Workload Agent"
+                    },
+                    {
+                      "id": "TENURE",
+                      "descriptor": "Tenure / Change Agent"
+                    },
+                    {
+                      "id": "RECOGNITION",
+                      "descriptor": "Recognition Agent"
+                    },
+                    {
+                      "id": "SKILL_GAP",
+                      "descriptor": "Skill-Gap Agent"
+                    },
+                    {
+                      "id": "COMPENSATION",
+                      "descriptor": "Compensation Agent"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": [
+        {
+          "type": "editButtonBar",
+          "editButtons": [
+            {
+              "type": "editButton",
+              "buttonType": "PRIMARY",
+              "id": "startSweepBtn",
+              "label": "Start Sweep"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

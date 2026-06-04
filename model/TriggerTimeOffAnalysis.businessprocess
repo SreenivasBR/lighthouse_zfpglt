@@ -1,0 +1,22 @@
+{
+  "id": 1,
+  "name": "TriggerTimeOffAnalysis",
+  "label": "Trigger Time-Off Analysis",
+  "description": "Initiates a time-off and leave wellbeing analysis workflow for a worker using the Time-Off Admin agent",
+  "targetBusinessObject": "EmployeeSignal",
+  "useForOrchestrate": true,
+  "allowsCancel": false,
+  "approvalStep": {
+    "actions": [
+      "APPROVE",
+      "DENY"
+    ],
+    "pageRoute": "/approveTimeOffAnalysis/{eventId}"
+  },
+  "details": {
+    "pageRoute": "/B_02_TeamRadar"
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

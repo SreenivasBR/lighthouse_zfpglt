@@ -1,0 +1,6 @@
+{
+  "id": 2,
+  "name": "ManageLighthouseAgents",
+  "label": "Manage Lighthouse Agents",
+  "enabledForPageSecurity": true
+}

@@ -1,0 +1,83 @@
+{
+  "id": 4,
+  "name": "Appreciation",
+  "label": "Appreciation",
+  "defaultSecurityDomains": ["SecureLighthousePages"],
+  "defaultCollection": {
+    "name": "appreciations",
+    "label": "Appreciations",
+    "description": "A recognition note with points and a badge, prompted by the Recognition agent."
+  },
+  "fields": [
+    {
+      "id": 1,
+      "name": "worker",
+      "type": "SINGLE_INSTANCE",
+      "target": "WORKER",
+      "label": "Worker",
+      "secureByTarget": false,
+      "useForDisplay": false,
+      "isPurgeable": true
+    },
+    {
+      "id": 2,
+      "name": "points",
+      "type": "INTEGER",
+      "label": "Points",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 3,
+      "name": "badge",
+      "type": "TEXT",
+      "label": "Badge",
+      "description": "STAR, ROCKET, HEART, TROPHY",
+      "isPurgeable": true
+    },
+    {
+      "id": 4,
+      "name": "message",
+      "type": "RICH_TEXT",
+      "label": "Message",
+      "isPurgeable": true
+    },
+    {
+      "id": 5,
+      "name": "status",
+      "type": "TEXT",
+      "label": "Status",
+      "description": "SENT",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 6,
+      "name": "appreciationName",
+      "type": "TEXT",
+      "label": "Appreciation Name",
+      "useForDisplay": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 7,
+      "name": "appreciationReferenceId",
+      "type": "TEXT",
+      "label": "Appreciation Reference ID",
+      "isReferenceId": true,
+      "useForDisplay": false,
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 8,
+      "name": "createdBy",
+      "type": "SINGLE_INSTANCE",
+      "target": "WORKER",
+      "label": "Created By",
+      "secureByTarget": false,
+      "useForDisplay": false,
+      "isPurgeable": true
+    }
+  ]
+}

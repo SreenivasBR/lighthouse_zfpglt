@@ -1,0 +1,88 @@
+{
+  "id": 2,
+  "name": "CoachingAction",
+  "label": "Coaching Action",
+  "defaultSecurityDomains": [
+    "SecureLighthousePages"
+  ],
+  "defaultCollection": {
+    "name": "coachingActions",
+    "label": "Coaching Actions",
+    "description": "A logged manager intervention produced from the Lighthouse coach page."
+  },
+  "fields": [
+    {
+      "isPurgeable": true,
+      "useForDisplay": false,
+      "secureByTarget": false,
+      "label": "Worker",
+      "target": "WORKER",
+      "type": "SINGLE_INSTANCE",
+      "name": "worker",
+      "id": 1
+    },
+    {
+      "isPurgeable": true,
+      "enableIndex": true,
+      "description": "WID of the EmployeeSignal this action responds to",
+      "label": "Source Signal WID",
+      "type": "TEXT",
+      "name": "signalWid",
+      "id": 2
+    },
+    {
+      "isPurgeable": true,
+      "enableIndex": true,
+      "description": "GROWTH_CONVERSATION, COMP_REVIEW, RE_ENGAGE, PROTECT_TIME, SKIP_LEVEL",
+      "label": "Play Type",
+      "type": "TEXT",
+      "name": "playType",
+      "id": 3
+    },
+    {
+      "isPurgeable": true,
+      "description": "Manager-authored, AI-polished check-in message",
+      "label": "Message Body",
+      "type": "RICH_TEXT",
+      "name": "messageBody",
+      "id": 4
+    },
+    {
+      "isPurgeable": true,
+      "enableIndex": true,
+      "description": "DRAFT or LOGGED",
+      "label": "Status",
+      "type": "TEXT",
+      "name": "status",
+      "id": 5
+    },
+    {
+      "isPurgeable": true,
+      "useForDisplay": true,
+      "label": "Action Name",
+      "type": "TEXT",
+      "name": "actionName",
+      "id": 6
+    },
+    {
+      "isPurgeable": true,
+      "enableIndex": true,
+      "useForDisplay": false,
+      "isReferenceId": true,
+      "label": "Action Reference ID",
+      "type": "TEXT",
+      "name": "actionReferenceId",
+      "id": 7
+    },
+    {
+      "isPurgeable": true,
+      "useForDisplay": false,
+      "secureByTarget": false,
+      "label": "Created By",
+      "target": "WORKER",
+      "type": "SINGLE_INSTANCE",
+      "name": "createdBy",
+      "id": 8
+    }
+  ]
+}

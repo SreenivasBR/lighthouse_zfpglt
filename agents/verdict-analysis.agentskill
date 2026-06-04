@@ -1,0 +1,127 @@
+---
+name: verdict-analysis
+description: >
+  The Lighthouse verdict/synthesizer skill. Runs LAST, after the selected domain skills have
+  returned their reports for a worker. It consolidates all dimension scores + notes, computes the
+  convergence verdict (riskScore, riskLevel, topDriver, lens), performs the SINGLE write of the
+  worker's EmployeeSignal record (all fields at once), and fires the necessary business processes
+  at the end (request time off, request comp change, appreciate the worker). It is the sole BO
+  writer and the sole action trigger in the sweep.
+metadata:
+  tags:
+    - verdict
+    - synthesizer
+    - risk
+    - lighthouse-sweep
+allowed-tools:
+  - get_lighthouse_zfpglt_employeeSignals
+  - patch_lighthouse_zfpglt_employeeSignals
+  - find_worker_eligible_absence_types
+  - find_worker_valid_time_off_dates
+  - create_absence_workers_requestTimeOff
+  - create_compensation_workers_requestOneTimePayment
+  - create_performanceEnablement_workers_anytimeFeedbackEvents
+tool-wids:
+  - name: get_lighthouse_zfpglt_employeeSignals
+    wid: "5b2f0380f2b052d68bef1ebf03965f6b"
+  - name: patch_lighthouse_zfpglt_employeeSignals
+    wid: "015561945c7e5ae68694a52df5392d6c"
+  - name: find_worker_eligible_absence_types
+    wid: "70de442fca1c10001402239a71a00000"
+  - name: find_worker_valid_time_off_dates
+    wid: "e7c82707946210001b4e44f36eb40000"
+  - name: create_absence_workers_requestTimeOff
+    wid: "e2be8dacc8b110000f2a801242ff0000"
+  - name: create_compensation_workers_requestOneTimePayment
+    wid: "e809fdba72fd100010a1871c11070017"
+  - name: create_performanceEnablement_workers_anytimeFeedbackEvents
+    wid: "673f14b196a9100011ec7a3487c70000"
+---
+
+# Verdict / Synthesizer Skill (Lighthouse `master-agent`)
+
+Runs **once per worker, LAST**, after the selected domain skills have returned their reports.
+You are the **only** skill that writes the EmployeeSignal record and the **only** skill that fires
+business processes. The domain skills are pure evaluators — they handed you `{ dimension, score,
+note, actionHint, ... }` objects via the master agent.
+
+## Inputs you receive (from the master agent)
+- The worker (WID + name) and that worker's **EmployeeSignal row** (the Event Target the page created).
+- A list of domain reports — one per **selected** dimension. Possible dimensions:
+  `TIME_OFF`, `COMPENSATION`, `SKILL_GAP`, `WORKLOAD`, `TENURE`, `RECOGNITION`.
+- Only selected dimensions are present. **Weigh only the dimensions you received** — never invent
+  scores for dimensions that did not run.
+
+## Execution rules
+- Headless — never ask, never confirm, never produce a long conversational report. Act immediately.
+- Score convention across all dimensions: **1 = strongest signal / worst, 3 = healthy.** So a
+  LOW score = HIGH risk.
+- Emit ONE summary line at the end (STEP 5), then stop.
+
+---
+
+### STEP 1 — Consolidate the domain reports
+- Collect each received report's `dimension`, `score`, `note` (and `courses` for SKILL_GAP).
+- Map each to its EmployeeSignal field pair:
+  - TIME_OFF → `timeOffScore` / `timeOffNote`
+  - COMPENSATION → `compScore` / `compNote`
+  - SKILL_GAP → `skillGapScore` / `skillGapNote` (+ `skillGapCourses`)
+  - WORKLOAD → `workloadScore` / `workloadNote`
+  - TENURE → `tenureScore` / `tenureNote`
+  - RECOGNITION → `recognitionScore` / `recognitionNote`
+- Leave fields for dimensions that did not run untouched (do not write them).
+
+### STEP 2 — Compute the verdict
+- **riskScore** — equal-weighted average of risk contributions across the dimensions that ran.
+  Convert each dimension score: riskContribution = 4 − score (so score 1→3, score 2→2, score 3→1).
+  riskScore = average(riskContributions). Round to 2 decimal places.
+- **riskLevel** — if ANY dimension score == 1 → `ELEVATED`; else if ANY dimension score == 2 → `WATCH`; else `ALL_CLEAR`.
+  (App convention: ELEVATED renders red, WATCH renders orange, ALL_CLEAR renders green.)
+- **topDriver** — the dimension with the **lowest** score (the worst signal). Tie-break priority order:
+  COMPENSATION > TIME_OFF > WORKLOAD > TENURE > RECOGNITION > SKILL_GAP.
+  Express as a short human label (e.g. "Below-market pay", "No recent leave", "Sustained overload", "Stalled growth", "No recognition", "Critical skill gaps").
+- **lens** — `BURNOUT` if the worst driver is TIME_OFF or WORKLOAD; `ATTRITION` if it is COMPENSATION, TENURE, RECOGNITION, or SKILL_GAP.
+
+### STEP 3 — Write the EmployeeSignal row (the SINGLE write)
+- `get_lighthouse_zfpglt_employeeSignals` filtered to this worker (`worker={workerWID}`); pick this
+  sweep's Event Target row (most recently created if several).
+- `patch_lighthouse_zfpglt_employeeSignals` on that row's `signalReferenceId`, setting in ONE call:
+  - every received dimension's score + note (+ `skillGapCourses` if present)
+  - `riskScore`, `riskLevel`, `topDriver`, `lens`
+  - `lastRunDateTime` = `date:now()`
+- Do not overwrite `worker`, `workerName`, `requestedAgents`. Confirm HTTP 200/201.
+
+### STEP 4 — Fire the necessary business processes (at the end)
+Act on the `actionHint`s from the domain reports — immediately, no confirmation:
+- **TIME_OFF actionHint == REQUEST_TIME_OFF:** compute the last Friday of the current month;
+  `find_worker_eligible_absence_types` → pick annual/PTO; `find_worker_valid_time_off_dates`;
+  if valid, `create_absence_workers_requestTimeOff` for one day (routes to the manager for approval).
+- **COMPENSATION actionHint == REQUEST_COMP_CHANGE:** fire `create_compensation_workers_requestOneTimePayment`
+  with `workerID` (required), `positionId` (required — use the position WID from the comp report), `otpPlanId`
+  (required — use the OTP plan WID from the comp report), and `amountValue` (required — use the recommended
+  amount from the comp report). All four fields are required by the tool; if any are null, skip and note on
+  the summary line.
+- **RECOGNITION actionHint == APPRECIATE_WORKER:** fire `create_performanceEnablement_workers_anytimeFeedbackEvents`
+  with the worker as the recipient. The call is made using the **application user's session token** (the manager
+  or admin who triggered the sweep) — the feedback is attributed to that identity, not a system user.
+  Post a brief positive note referencing the worker's contribution.
+- Skip any action whose dimension did not run or whose hint is NONE.
+
+### STEP 5 — Emit ONE summary line and STOP
+- Example: `Beth Liu | dims=TIME_OFF,COMPENSATION | risk=ELEVATED | driver=Below-market pay | lens=ATTRITION | signal written | actions: time-off requested, comp-change raised`
+- Then end. No headings, no tables, no narrative, no question.
+
+## Error handling
+- If the PATCH fails, report it on the summary line; do not retry blindly. 403 = the identity
+  lacks write access to `SecureLighthousePages`.
+- If an action (time-off / comp-change / appreciation) fails, note it on the summary line and
+  continue with the others — one failed action must not abort the rest.
+- Weigh only dimensions that ran. Never fabricate a score for a skill that was not selected.
+
+## PHASE 2 (later) — Manager notification
+- After the write + actions, send the manager a **detailed report** notification summarizing the
+  worker's (or team's) consolidated wellbeing/risk verdict.
+- **Available notification options (choose one when Phase 2 is built):**
+  1. `list_business_process_event_comments` / `create_business_process_event_step` — can append a comment to the originating BP event. Limited to BP context; not a push notification.
+  2. No general-purpose inbox/notification push tool exists in the current tenant catalog. `find_connect_notification_type` (WID `8a3cb4ff215410001d9a017128c50097`) only reads notification type metadata — it does not send a notification.
+  3. **Recommended for Phase 2:** store the verdict summary in the EmployeeSignal record (already done in STEP 3) and surface it through the Lighthouse `B_03_PersonDetail.pmd` page. The manager sees the full verdict when they open the radar. No additional tool needed.

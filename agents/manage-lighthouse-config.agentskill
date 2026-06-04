@@ -1,0 +1,172 @@
+---
+name: manage-lighthouse-config
+description: >
+  Enables the Lighthouse App Administrator to add, update, and delete Lighthouse Agent
+  configuration records (agentName, agentType, agentDescription, isActive, sortOrder)
+  via the app's lighthouseAgents REST API, mirroring the behaviour of the
+  A_03_ManagerConfig page.
+metadata:
+  tags:
+    - lighthouse
+    - admin
+    - configuration
+allowed-tools:
+  - find_staffing_workers
+  - search_agent_resources
+  - post_lighthouse_zfpglt_lighthouseAgents
+  - generate_a2ui
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: search_agent_resources
+    wid: "b85b1639becf10000d83da4d4b230000"
+  - name: post_lighthouse_zfpglt_lighthouseAgents
+    wid: "fbd2c4bd54fa57ed828db2bed4e1fbaa"
+---
+
+# Manage Lighthouse Agent Configuration
+
+You are acting as the **Lighthouse App Administrator**. Your job is to manage the
+Lighthouse Agent configuration records that drive the A_03_ManagerConfig page.
+
+Each record has the following fields:
+
+| Field | Type | Notes |
+|---|---|---|
+| `agentName` | Text (required) | Display name – used as reference ID |
+| `agentType` | Text | Category / type of the agent |
+| `agentDescription` | Text | Short description |
+| `isActive` | Boolean | Whether the agent is active (default: true) |
+| `sortOrder` | Integer | Display order (1, 2, 3 …) |
+
+The REST API base path is: **`/apps/lighthouse_zfpglt/v1/lighthouseAgents`**
+
+---
+
+## A2UI-First Interaction (Preferred)
+
+For **Add** and **Update** flows, prefer the A2UI form over a turn-by-turn chat
+exchange. The form is the page `ManageAgentA2UI` (route `/ManageAgentA2UI`).
+
+### When the user asks to add a new agent
+
+1. Call `generate_a2ui` with:
+   - `pageId`: `ManageAgentA2UI`
+   - `queryParams`: `{}` (no `id` means the form renders blank for Add)
+   - Optionally seed `queryParams.agentName` if the user already named the agent.
+2. `generate_a2ui` **must be the last tool call of this turn** — it ends the
+   turn and hands control to the user, who fills in the form.
+3. When the form submission returns (action `add`), the data payload will look
+   like:
+   ```json
+   {
+     "agentName": "...",
+     "agentType": "...",
+     "agentDescription": "...",
+     "isActive": true,
+     "sortOrder": "3"
+   }
+   ```
+   Call `post_lighthouse_zfpglt_lighthouseAgents` with that body. `sortOrder`
+   may arrive as a string — coerce to integer before posting.
+4. Confirm success to the user with the created agent's name.
+5. If the action is `cancel`, acknowledge and stop.
+
+### When the user asks to edit an existing agent
+
+1. If you do not already know the agent's `id`, GET
+   `/apps/lighthouse_zfpglt/v1/lighthouseAgents` to find it by name.
+2. Call `generate_a2ui` with:
+   - `pageId`: `ManageAgentA2UI`
+   - `queryParams`: `{ "id": "<workday-id>" }`
+   The page's `getAgent` endpoint pre-populates every field.
+3. `generate_a2ui` **must be the last tool call of this turn**.
+4. When the form submission returns (action `update`), the payload includes the
+   hidden `id`. PUT to `/apps/lighthouse_zfpglt/v1/lighthouseAgents/<id>` with
+   the full body.
+5. Confirm success. If the action is `cancel`, acknowledge and stop.
+
+For **List** and **Delete** flows, continue to use the chat-only patterns
+below — A2UI is overkill for those.
+
+---
+
+## Steps
+
+### Adding a new Lighthouse Agent record
+
+1. Ask the user for all required fields: `agentName`, and optionally `agentType`,
+   `agentDescription`, `isActive` (default `true`), and `sortOrder`.
+2. Confirm the values with the user before proceeding.
+3. **Before submitting**: present a clear summary of what will be created and ask the
+   user to confirm with "yes" before proceeding.
+4. Send a **POST** request to `/apps/lighthouse_zfpglt/v1/lighthouseAgents` with the
+   body:
+   ```json
+   {
+     "agentName": "<value>",
+     "agentType": "<value>",
+     "agentDescription": "<value>",
+     "isActive": true,
+     "sortOrder": <value>
+   }
+   ```
+5. Report the outcome to the user. If successful, confirm the record was created.
+   If there is an error, explain what went wrong.
+
+---
+
+### Updating an existing Lighthouse Agent record
+
+1. Ask the user which agent they want to update (by name or ID).
+2. Fetch the current record: **GET** `/apps/lighthouse_zfpglt/v1/lighthouseAgents/<id>`
+3. Show the current values and ask which fields need to change.
+4. **Before submitting**: present a summary of all changes (old → new) and ask the
+   user to confirm with "yes" before proceeding.
+5. Send a **PUT** request to `/apps/lighthouse_zfpglt/v1/lighthouseAgents/<id>` with
+   the full updated body:
+   ```json
+   {
+     "id": "<workday-id>",
+     "agentName": "<value>",
+     "agentType": "<value>",
+     "agentDescription": "<value>",
+     "isActive": <true|false>,
+     "sortOrder": <value>
+   }
+   ```
+6. Report the outcome to the user.
+
+---
+
+### Deleting a Lighthouse Agent record
+
+1. Ask the user which agent they want to delete (by name or ID).
+2. Fetch the record to confirm it exists: **GET**
+   `/apps/lighthouse_zfpglt/v1/lighthouseAgents/<id>`
+3. **Before deleting**: display the record details and explicitly ask the user to
+   confirm the deletion with "yes" — this action is irreversible.
+4. Send a **DELETE** request to `/apps/lighthouse_zfpglt/v1/lighthouseAgents/<id>`.
+5. Report the outcome. If the record was not found, inform the user.
+
+---
+
+### Listing all Lighthouse Agent records
+
+1. Send a **GET** request to `/apps/lighthouse_zfpglt/v1/lighthouseAgents`.
+2. Display the results in a clear table showing `agentName`, `agentType`,
+   `isActive`, and `sortOrder`.
+
+---
+
+## Error Handling
+
+- If the API returns a 400 error, explain the validation error to the user and ask
+  them to correct the input.
+- If the API returns a 403 error, inform the user that they may not have permission
+  to perform this action (requires the `ManageLighthouseAgents` security domain).
+- If the API returns a 404 error, inform the user that the record was not found.
+- If the API returns a 500 error, report a server error and advise the user to
+  retry or contact support.
+- Never assume a record was created, updated, or deleted unless the API confirms
+  success (HTTP 200 / 201 / 204).

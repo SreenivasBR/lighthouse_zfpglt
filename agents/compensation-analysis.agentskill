@@ -1,0 +1,74 @@
+---
+name: compensation-analysis
+description: >
+  Compensation evaluator for the Lighthouse `master-agent`. Given one worker, compares their pay
+  against band and peer median and RETURNS a compensation score (1/2/3), a manager-facing note,
+  and the facts needed for a one-time-payment if a gap is found (position, plan, amount). Pure
+  evaluator — does NOT write the EmployeeSignal record and does NOT trigger any business process.
+  verdict-analysis consolidates and fires the Request Comp Change BP at the end.
+metadata:
+  tags:
+    - compensation
+    - pay-equity
+    - lighthouse-sweep
+allowed-tools:
+  - find_staffing_workers
+  - find_worker_payslips
+  - view_compensation_workers
+  - find_compensation_job
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: find_worker_payslips
+    wid: "ef84374210a210001ff9114c35570000"
+  - name: view_compensation_workers
+    wid: "94a39e71541b468fa895955508287acd"
+  - name: find_compensation_job
+    wid: "042aa981031b10001ed9ad6dec8e0000"
+---
+# Compensation Analysis Skill (Lighthouse `master-agent`)
+A **headless, per-worker evaluator**. The master supplies **one worker** (WID + name). You
+evaluate pay positioning and **return a report**. You do NOT write the BO or fire any BP.
+## What this skill IS and IS NOT
+- ✅ Reads compensation data and **returns** `{ score, note, ...comp facts }`.
+- ❌ Does **NOT** write the EmployeeSignal record (verdict-analysis is the sole writer).
+- ❌ Does **NOT** fire the Request Comp Change / OTP business process (verdict-analysis does, at the end).
+## Execution rules
+- Headless — never ask, never confirm, never produce a long report. Evaluate and return.
+- Touch only the compensation dimension.
+---
+### STEP 1 — Resolve the worker
+- Use the supplied WID + name. No `me` lookup. Call `find_staffing_workers` for position/title context.
+### STEP 2 — Gather pay facts
+- Retrieve the worker's current base pay / compa-ratio / grade via the compensation data tool.
+- Retrieve peer median for the same job profile / supervisory org if available (or payslip trend
+  via `find_worker_payslips` as a fallback signal).
+- Capture, for a possible OTP later: `positionId`, an eligible one-time-payment `otpPlanId`, and
+  a recommended `amountValue`. (verdict-analysis uses these if it fires the comp-change BP.)
+### STEP 3 — Evaluate & score
+| If | `score` | `note` |
+|---|---|---|
+| pay is **well below** band/peer median (e.g. compa-ratio < 0.90) | `1` | `ALERT - Pay is below market. {detail} — below the equity threshold.` |
+| pay is **slightly below** (e.g. 0.90–0.95) | `2` | `WATCH - Pay is modestly below peer median. {detail}` |
+| pay is **at or above** market (e.g. ≥ 0.95) | `3` | `ALL CLEAR - Pay is at or above peer median. {detail}` |
+Thresholds confirmed: compa-ratio < 0.90 = score 1; 0.90–0.94 = score 2; ≥ 0.95 = score 3.
+{detail} must contain: current base pay amount + currency, compa-ratio (2 decimal places), peer-median reference if available, and grade/band name.
+Convention: 1 = strongest signal / worst, 3 = healthy.
+### STEP 4 — Return the report (do NOT write anything)
+```
+{
+  "dimension": "COMPENSATION",
+  "score": <1 | 2 | 3>,
+  "note": "<note from STEP 3>",
+  "actionHint": "<REQUEST_COMP_CHANGE if score == 1, else NONE>",
+  "positionId": "<position WID or null>",
+  "otpPlanId": "<eligible OTP plan WID or null>",
+  "amountValue": <recommended amount or null>
+}
+```
+- `actionHint` + the position/plan/amount let verdict-analysis fire the comp-change BP if it decides to.
+## Error handling
+- If compensation data can't be retrieved, return:
+  `{ "dimension": "COMPENSATION", "score": 2, "note": "WATCH - Could not retrieve compensation data; manual review needed.", "actionHint": "NONE", "positionId": null, "otpPlanId": null, "amountValue": null }`.
+- Never write the BO. Never fire a business process. Read and return only.
+- Confidentiality: never expose a named peer's pay; report positioning only.

@@ -1,0 +1,23 @@
+{
+  "id": "A_03_synthesizerConfigCard",
+  "header": {
+    "title": "Synthesizer & Thresholds",
+    "subtitle": "Set convergence sensitivity and how the lenses weight each signal.",
+    "icon": "wd-accent-rule",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "Configure",
+        "taskReference": {
+          "taskId": "A_03_ManagerConfig"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,552 @@
+// SEEDED DEMO DATA: one source of truth for the whole Lighthouse demo.
+// Mirrors the EmployeeSignal BO shape so pages render instantly without
+// needing pre-loaded records. Swap getTeam() for a WQL endpoint later.
+//
+// Each signal score is 0..1 (0 = healthy, 1 = strong signal). The notes are
+// abstracted, manager-facing phrasing on purpose.
+//
+// PERIODS: each worker carries one authored "current" read (the LAST_REPORT
+// values on the worker). The other reporting periods are COMPUTED from that
+// current read by periodView() applying a per-period multiplier, so the grid
+// visibly changes when the dropdown changes without hand-authoring every
+// period. Periods:
+//   LAST_REPORT   - most recent sweep (default; authored values, unchanged)
+//   THIS_MONTH    - month to date
+//   LAST_MONTH    - previous completed month
+//   THIS_QUARTER  - quarter to date
+//   THIS_FY       - financial year to date
+//   LAST_YEAR     - previous completed financial year
+//
+// SCOPE: 6 workers are DIRECTS (the manager's direct reports), 4 are ORG.
+// getTeamByScope() narrows the roster for the B_01 sweep-scope toggle.
+
+var getRoster = function() {
+  return [
+    {
+      "id": "p1",
+      "workerName": "Priya R.",
+      "scope": "DIRECTS",
+      "jobTitle": "Senior Software Engineer",
+      "department": "Platform Engineering",
+      "location": "London, UK",
+      "managerName": "Sam A.",
+      "tenureYears": 4.5,
+      "lens": "ATTRITION",
+      "timeOffScore": 0.30,
+      "timeOffNote": "Taking time off normally.",
+      "workloadScore": 0.45,
+      "workloadNote": "Slightly elevated meeting load.",
+      "tenureScore": 0.85,
+      "tenureNote": "Long time in role since last move.",
+      "recognitionScore": 0.75,
+      "recognitionNote": "Recognition has dropped this quarter.",
+      "compScore": 0.80,
+      "compNote": "Pay is below the peer median for the level; no increase in over two years.",
+      "skillGapScore": 0.70,
+      "skillGapNote": "Strong delivery skills, but gaps in cloud architecture for the next level.",
+      "courses": [
+        {
+          "title": "AWS Solutions Architect Bootcamp",
+          "provider": "Coursera",
+          "weeks": 8
+        },
+        {
+          "title": "System Design for Senior Engineers",
+          "provider": "Udemy",
+          "weeks": 4
+        }
+      ],
+      "riskScore": 0.78,
+      "riskLevel": "ELEVATED",
+      "topDriver": "Long time in role since last move"
+    },
+    {
+      "id": "p2",
+      "workerName": "Marcus T.",
+      "scope": "DIRECTS",
+      "jobTitle": "Staff Engineer",
+      "department": "Payments",
+      "location": "Austin, TX",
+      "managerName": "Sam A.",
+      "tenureYears": 2.0,
+      "lens": "BURNOUT",
+      "timeOffScore": 0.90,
+      "timeOffNote": "Has not taken time off in a long stretch.",
+      "workloadScore": 0.80,
+      "workloadNote": "Sustained after-hours activity.",
+      "tenureScore": 0.40,
+      "tenureNote": "Recent manager change.",
+      "recognitionScore": 0.35,
+      "recognitionNote": "Recognition steady.",
+      "compScore": 0.40,
+      "compNote": "Pay is within band for the level.",
+      "skillGapScore": 0.55,
+      "skillGapNote": "Solid core skills; would benefit from data-pipeline and AI fundamentals.",
+      "courses": [
+        {
+          "title": "Data Engineering Foundations",
+          "provider": "DataCamp",
+          "weeks": 6
+        },
+        {
+          "title": "Generative AI for Practitioners",
+          "provider": "Coursera",
+          "weeks": 3
+        }
+      ],
+      "riskScore": 0.71,
+      "riskLevel": "ELEVATED",
+      "topDriver": "No time off taken recently"
+    },
+    {
+      "id": "p3",
+      "workerName": "Aisha K.",
+      "scope": "DIRECTS",
+      "jobTitle": "Product Designer",
+      "department": "Design",
+      "location": "Toronto, CA",
+      "managerName": "Sam A.",
+      "tenureYears": 3.0,
+      "lens": "BURNOUT",
+      "timeOffScore": 0.55,
+      "timeOffNote": "Some deferred time off.",
+      "workloadScore": 0.50,
+      "workloadNote": "Moderate workload.",
+      "tenureScore": 0.30,
+      "tenureNote": "Settled in role.",
+      "recognitionScore": 0.40,
+      "recognitionNote": "Recognition steady.",
+      "compScore": 0.50,
+      "compNote": "Pay is slightly below midpoint; worth a review at the next cycle.",
+      "skillGapScore": 0.35,
+      "skillGapNote": "Well-rounded; a leadership track would round out market readiness.",
+      "courses": [
+        {
+          "title": "Tech Lead Essentials",
+          "provider": "LinkedIn Learning",
+          "weeks": 4
+        }
+      ],
+      "riskScore": 0.46,
+      "riskLevel": "WATCH",
+      "topDriver": "Some deferred time off"
+    },
+    {
+      "id": "p4",
+      "workerName": "Diego M.",
+      "scope": "DIRECTS",
+      "jobTitle": "Engineering Manager",
+      "department": "Mobile",
+      "location": "Madrid, ES",
+      "managerName": "Sam A.",
+      "tenureYears": 1.2,
+      "lens": "ATTRITION",
+      "timeOffScore": 0.20,
+      "timeOffNote": "Taking time off normally.",
+      "workloadScore": 0.25,
+      "workloadNote": "Healthy workload.",
+      "tenureScore": 0.35,
+      "tenureNote": "Recently promoted.",
+      "recognitionScore": 0.20,
+      "recognitionNote": "Recognition strong.",
+      "compScore": 0.25,
+      "compNote": "Pay is competitive for the level.",
+      "skillGapScore": 0.20,
+      "skillGapNote": "Market-ready for current role; optional stretch in people management.",
+      "courses": [
+        {
+          "title": "Foundations of Management",
+          "provider": "Coursera",
+          "weeks": 5
+        }
+      ],
+      "riskScore": 0.24,
+      "riskLevel": "ALL_CLEAR",
+      "topDriver": "None converging"
+    },
+    {
+      "id": "p5",
+      "workerName": "Hannah B.",
+      "scope": "DIRECTS",
+      "jobTitle": "Data Scientist",
+      "department": "Analytics",
+      "location": "Berlin, DE",
+      "managerName": "Sam A.",
+      "tenureYears": 5.5,
+      "lens": "ATTRITION",
+      "timeOffScore": 0.40,
+      "timeOffNote": "Takes time off in short bursts.",
+      "workloadScore": 0.60,
+      "workloadNote": "Elevated workload around model releases.",
+      "tenureScore": 0.90,
+      "tenureNote": "Longest tenure on the team; no lateral move in years.",
+      "recognitionScore": 0.65,
+      "recognitionNote": "Recognition has tapered off since the last reorg.",
+      "compScore": 0.70,
+      "compNote": "Pay lags the market for senior data science roles.",
+      "skillGapScore": 0.45,
+      "skillGapNote": "Deep modeling skills; lighter on MLOps and production deployment.",
+      "courses": [
+        {
+          "title": "MLOps Engineering on AWS",
+          "provider": "Coursera",
+          "weeks": 6
+        },
+        {
+          "title": "Production ML Systems",
+          "provider": "Udacity",
+          "weeks": 5
+        }
+      ],
+      "riskScore": 0.72,
+      "riskLevel": "ELEVATED",
+      "topDriver": "Longest tenure with no lateral move"
+    },
+    {
+      "id": "p6",
+      "workerName": "Tom W.",
+      "scope": "DIRECTS",
+      "jobTitle": "Site Reliability Engineer",
+      "department": "Infrastructure",
+      "location": "Dublin, IE",
+      "managerName": "Sam A.",
+      "tenureYears": 1.8,
+      "lens": "BURNOUT",
+      "timeOffScore": 0.85,
+      "timeOffNote": "On-call heavy; little recovery time between rotations.",
+      "workloadScore": 0.88,
+      "workloadNote": "Frequent after-hours incidents.",
+      "tenureScore": 0.45,
+      "tenureNote": "Settling into the team after an internal transfer.",
+      "recognitionScore": 0.30,
+      "recognitionNote": "Recognition steady from peers.",
+      "compScore": 0.35,
+      "compNote": "Pay is within band.",
+      "skillGapScore": 0.40,
+      "skillGapNote": "Strong ops skills; growing into platform automation.",
+      "courses": [
+        {
+          "title": "Kubernetes for SREs",
+          "provider": "Linux Foundation",
+          "weeks": 5
+        }
+      ],
+      "riskScore": 0.75,
+      "riskLevel": "ELEVATED",
+      "topDriver": "Heavy on-call with little recovery"
+    },
+    {
+      "id": "p7",
+      "workerName": "Sofia L.",
+      "scope": "ORG",
+      "jobTitle": "Product Manager",
+      "department": "Growth",
+      "location": "New York, NY",
+      "managerName": "Sam A.",
+      "tenureYears": 2.5,
+      "lens": "ATTRITION",
+      "timeOffScore": 0.35,
+      "timeOffNote": "Balanced time off.",
+      "workloadScore": 0.55,
+      "workloadNote": "Steady workload with launch spikes.",
+      "tenureScore": 0.50,
+      "tenureNote": "Mid-tenure; eyeing the next step.",
+      "recognitionScore": 0.55,
+      "recognitionNote": "Recognition uneven across quarters.",
+      "compScore": 0.60,
+      "compNote": "Pay slightly below midpoint for the level.",
+      "skillGapScore": 0.50,
+      "skillGapNote": "Strong execution; building strategic and analytical depth.",
+      "courses": [
+        {
+          "title": "Product Strategy",
+          "provider": "Reforge",
+          "weeks": 6
+        }
+      ],
+      "riskScore": 0.49,
+      "riskLevel": "WATCH",
+      "topDriver": "Mid-tenure, eyeing the next step"
+    },
+    {
+      "id": "p8",
+      "workerName": "Kenji S.",
+      "scope": "ORG",
+      "jobTitle": "Backend Engineer",
+      "department": "Payments",
+      "location": "Singapore, SG",
+      "managerName": "Sam A.",
+      "tenureYears": 0.8,
+      "lens": "BURNOUT",
+      "timeOffScore": 0.30,
+      "timeOffNote": "New hire; taking time off normally.",
+      "workloadScore": 0.40,
+      "workloadNote": "Ramping workload as onboarding completes.",
+      "tenureScore": 0.25,
+      "tenureNote": "Recently joined.",
+      "recognitionScore": 0.25,
+      "recognitionNote": "Strong early recognition.",
+      "compScore": 0.30,
+      "compNote": "Pay is competitive for a recent hire.",
+      "skillGapScore": 0.30,
+      "skillGapNote": "Ramping well; targeted domain training would accelerate impact.",
+      "courses": [
+        {
+          "title": "Payments Domain Fundamentals",
+          "provider": "Internal Academy",
+          "weeks": 3
+        }
+      ],
+      "riskScore": 0.22,
+      "riskLevel": "ALL_CLEAR",
+      "topDriver": "None converging"
+    },
+    {
+      "id": "p9",
+      "workerName": "Grace O.",
+      "scope": "ORG",
+      "jobTitle": "QA Lead",
+      "department": "Quality",
+      "location": "Manchester, UK",
+      "managerName": "Sam A.",
+      "tenureYears": 6.0,
+      "lens": "ATTRITION",
+      "timeOffScore": 0.50,
+      "timeOffNote": "Time off balanced but rarely fully unplugged.",
+      "workloadScore": 0.65,
+      "workloadNote": "Carrying release-gate pressure each cycle.",
+      "tenureScore": 0.80,
+      "tenureNote": "Long tenure; role has narrowed over time.",
+      "recognitionScore": 0.70,
+      "recognitionNote": "Recognition has faded as the team scaled.",
+      "compScore": 0.65,
+      "compNote": "Pay is below peer median for the experience level.",
+      "skillGapScore": 0.55,
+      "skillGapNote": "Deep manual QA expertise; opportunity to grow in test automation.",
+      "courses": [
+        {
+          "title": "Test Automation with Playwright",
+          "provider": "Test Automation University",
+          "weeks": 4
+        },
+        {
+          "title": "Quality Engineering Leadership",
+          "provider": "LinkedIn Learning",
+          "weeks": 3
+        }
+      ],
+      "riskScore": 0.69,
+      "riskLevel": "ELEVATED",
+      "topDriver": "Faded recognition over long tenure"
+    },
+    {
+      "id": "p10",
+      "workerName": "Leo F.",
+      "scope": "ORG",
+      "jobTitle": "Frontend Engineer",
+      "department": "Design Systems",
+      "location": "Lisbon, PT",
+      "managerName": "Sam A.",
+      "tenureYears": 3.4,
+      "lens": "BURNOUT",
+      "timeOffScore": 0.60,
+      "timeOffNote": "Some deferred leave during the design-system migration.",
+      "workloadScore": 0.70,
+      "workloadNote": "Heavy migration workload over the last two sprints.",
+      "tenureScore": 0.40,
+      "tenureNote": "Stable in role.",
+      "recognitionScore": 0.45,
+      "recognitionNote": "Recognition steady.",
+      "compScore": 0.45,
+      "compNote": "Pay is around midpoint.",
+      "skillGapScore": 0.45,
+      "skillGapNote": "Strong UI engineering; building depth in accessibility and performance.",
+      "courses": [
+        {
+          "title": "Web Accessibility Deep Dive",
+          "provider": "Frontend Masters",
+          "weeks": 3
+        }
+      ],
+      "riskScore": 0.52,
+      "riskLevel": "WATCH",
+      "topDriver": "Heavy migration workload"
+    }
+  ];
+};
+
+// Default reporting period when a caller passes no period id.
+var defaultPeriod = "LAST_REPORT";
+
+// Demo "last sweep" timestamp (literal — mock display only). One scan runs
+// across the whole team, so every worker carries the same value. LIVE: the
+// agent stamps EmployeeSignal.lastRunDateTime with the current datetime at
+// write time (date:getTodaysDate() / getCurrentDateTime() in the outbound
+// onSend) — Workday-native last-functionally-updated moment of the scan.
+var lastRunDateTime = "2026-06-03T06:30:00.000-07:00";
+
+// Per-period multiplier applied to the authored current riskScore. Older
+// periods are generally healthier, so the grid visibly shifts as the dropdown
+// changes. LAST_REPORT is 1.0 (authored values unchanged).
+var periodFactor = function(periodId) {
+  if (periodId == "THIS_MONTH") return 1.03;
+  if (periodId == "LAST_MONTH") return 0.92;
+  if (periodId == "THIS_QUARTER") return 0.82;
+  if (periodId == "THIS_FY") return 0.68;
+  if (periodId == "LAST_YEAR") return 0.55;
+  return 1.0;
+};
+
+// Map a numeric risk score to a level. Kept in one place so the grid colour
+// and the level label always agree.
+var levelForScore = function(score) {
+  if (score >= 0.62) return "ELEVATED";
+  if (score >= 0.40) return "WATCH";
+  return "ALL_CLEAR";
+};
+
+// Human label for a period id. Single source of truth so the dropdown options
+// and any period-aware title (e.g. the team grid heading) never drift apart.
+var periodLabel = function(periodId) {
+  var id = !empty periodId ? periodId : defaultPeriod;
+  if (id == "THIS_MONTH") return "This month";
+  if (id == "LAST_MONTH") return "Last month";
+  if (id == "THIS_QUARTER") return "This quarter";
+  if (id == "THIS_FY") return "This financial year";
+  if (id == "LAST_YEAR") return "Last year";
+  return "Last report";
+};
+
+// Return one worker adjusted to a reporting period. The four verdict fields
+// (riskScore, riskLevel, lens, topDriver) are recomputed from the authored
+// current values via periodFactor; every other field is left as the current
+// read. Mutates and returns the passed worker (callers pass fresh getRoster()
+// copies, so this is safe).
+var periodView = function(person, periodId) {
+  var id = !empty periodId ? periodId : defaultPeriod;
+  var factor = periodFactor(id);
+  var base = person.riskScore ?? 0;
+  var scaled = base * factor;
+  // round to 2 dp without math:round (not reliable on this tenant): * 100,
+  // truncate via integer division by 1, then / 100.
+  var scaled100 = scaled * 100;
+  var rounded = (scaled100 - (scaled100 % 1)) / 100;
+  person.riskScore = rounded;
+  person.riskLevel = levelForScore(rounded);
+  if (id != defaultPeriod) {
+    person.topDriver = person.riskLevel == "ALL_CLEAR" ? "None converging" : person.topDriver;
+  }
+  return person;
+};
+
+// Return the whole team adjusted to a reporting period. Empty/unknown period
+// falls back to LAST_REPORT, so existing no-arg getTeam() callers see the
+// authored present-day view unchanged.
+var getTeam = function(periodId) {
+  var id = !empty periodId ? periodId : defaultPeriod;
+  var roster = getRoster();
+  roster.forEach(p => {
+    periodView(p, id);
+    p.lastRunDateTime = lastRunDateTime;
+  });
+  return roster;
+};
+
+// Return the team narrowed to a sweep scope. ORG (or empty) returns everyone;
+// DIRECTS returns only the manager's direct reports. Filtering lives here, not
+// in the grid binding, so the page can bind to a precomputed pageVariable.
+var getTeamByScope = function(scopeId) {
+  var team = getTeam(defaultPeriod);
+  if (scopeId == "DIRECTS") {
+    return team.filter(p => p.scope == "DIRECTS");
+  }
+  return team;
+};
+
+// Look up a single person by id (used by detail + coach pages via queryParams).
+// Operates on the current ("Last report") view.
+var getPerson = function(personId) {
+  var team = getTeam(defaultPeriod);
+  var match = team.filter(p => p.id == personId);
+  return !empty match && !empty match[0] ? match[0] : team[0];
+};
+
+// Map a risk level to an Extend indicator color.
+var riskColor = function(level) {
+  if (level == "ELEVATED") return "red";
+  if (level == "WATCH") return "orange";
+  return "green";
+};
+
+// Map a person to the play id the dropdown should default to. Derived from the
+// person's top driver so the pre-populated play always matches the headline the
+// agents flagged. ALL_CLEAR short-circuits to Appreciation; otherwise the top
+// driver's keywords pick the play. Falls back to Growth.
+var suggestedPlayId = function(person) {
+  var lvl = !empty person ? person.riskLevel : "ALL_CLEAR";
+  if (lvl == "ALL_CLEAR") return "APPRECIATION";
+  var driver = !empty person && !empty person.topDriver ? person.topDriver : "";
+  if (driver.containsIgnoreCase("recognition") || driver.containsIgnoreCase("appreciat")) return "APPRECIATION";
+  if (driver.containsIgnoreCase("pay") || driver.containsIgnoreCase("comp") || driver.containsIgnoreCase("median") || driver.containsIgnoreCase("band")) return "COMP_REVIEW";
+  if (driver.containsIgnoreCase("time off") || driver.containsIgnoreCase("leave") || driver.containsIgnoreCase("on-call") || driver.containsIgnoreCase("recovery")) return "TIME_OFF";
+  if (driver.containsIgnoreCase("workload") || driver.containsIgnoreCase("after-hours") || driver.containsIgnoreCase("incident") || driver.containsIgnoreCase("migration") || driver.containsIgnoreCase("meeting")) return "WORKLOAD";
+  if (driver.containsIgnoreCase("skill") || driver.containsIgnoreCase("course") || driver.containsIgnoreCase("readiness")) return "COURSES";
+  return "GROWTH";
+};
+
+// Suggest a coaching play (display text) from the dominant driver. Mirrors the
+// branches in suggestedPlayId() so the headline suggestion and the pre-populated
+// dropdown always agree.
+var suggestedPlay = function(person) {
+  var play = suggestedPlayId(person);
+  if (play == "APPRECIATION") return "Send an appreciation for recent impact.";
+  if (play == "COMP_REVIEW") return "Request a compensation review toward market.";
+  if (play == "TIME_OFF") return "Protect calendar and encourage time off.";
+  if (play == "WORKLOAD") return "Rebalance workload and protect focus time.";
+  if (play == "COURSES") return "Recommend courses to build market-ready skills.";
+  return "Growth conversation about next role and recognition.";
+};
+
+// Pull the highest-pct item still in a driver pool, mark it taken, and return
+// a copy with a pre-built label. .forEach scan only — no loop construct.
+// Module-level (not nested) to match the skill's script-function pattern.
+var takeMaxDriver = function(items) {
+  var best = null;
+  items.forEach(it => {
+    if (empty it.taken && (empty best || it.pct > best.pct)) {
+      best = it;
+    }
+  });
+  if (empty best) return null;
+  best.taken = true;
+  return {
+    "driver": best.driver,
+    "pct": best.pct,
+    "pctLabel": best.pct.toString() + "%"
+  };
+};
+
+// ISOLATION TEST (temporary): trivial bodies that cannot fail and call nothing.
+// If B_03 STILL throws "Unknown Function .getDrivers" with these bodies, the
+// cause is structural (module resolution / export), not the function body.
+// Restore the real implementations once the test result is known.
+var getDrivers = function(person) {
+  return [];
+};
+
+var getCourses = function(person) {
+  return [];
+};
+
+{
+  "getRoster": getRoster,
+  "getTeam": getTeam,
+  "getTeamByScope": getTeamByScope,
+  "getPerson": getPerson,
+  "periodLabel": periodLabel,
+  "riskColor": riskColor,
+  "suggestedPlay": suggestedPlay,
+  "suggestedPlayId": suggestedPlayId,
+  "getDrivers": getDrivers,
+  "getCourses": getCourses
+}

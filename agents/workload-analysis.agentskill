@@ -1,0 +1,80 @@
+---
+name: workload-analysis
+description: >
+  Workload evaluator for the Lighthouse `master-agent`. Given one worker, assesses sustained
+  overload (hours worked vs scheduled, overtime signals) and RETURNS a workload score (1/2/3)
+  and a manager-facing note. Pure evaluator — does NOT write the EmployeeSignal record and does
+  NOT trigger any business process. verdict-analysis performs the single write at the end.
+metadata:
+  tags:
+    - workload
+    - overload
+    - burnout
+    - lighthouse-sweep
+allowed-tools:
+  - find_staffing_workers
+  - find_time_tracking_worker_time_totals
+  - find_time_tracking_worker_period
+  - find_worker_payslips
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: find_time_tracking_worker_time_totals
+    wid: "f05970d31a5310002a2ecc668a960000"
+  - name: find_time_tracking_worker_period
+    wid: "8a858e8c5f6c1000267a7fcb7ecd044f"
+  - name: find_worker_payslips
+    wid: "ef84374210a210001ff9114c35570000"
+---
+
+# Workload Analysis Skill (Lighthouse `master-agent`)
+
+A **headless, per-worker evaluator**. The master supplies **one worker** (WID + name). You assess
+workload/overload and **return a report**. No BO write, no business process.
+
+## What this skill IS and IS NOT
+- ✅ Reads time-tracking / hours data and **returns** `{ score, note }`.
+- ❌ Does **NOT** write the EmployeeSignal record (verdict-analysis is the sole writer).
+- ❌ Does **NOT** fire any business process.
+
+## Execution rules
+- Headless — never ask, never confirm, never produce a long report. Evaluate and return.
+- Touch only the workload dimension.
+
+---
+
+### STEP 1 — Resolve the worker
+- Use the supplied WID + name. No `me` lookup. Call `find_staffing_workers` for scheduled weekly hours / FTE.
+
+### STEP 2 — Gather hours worked
+- Call `find_time_tracking_worker_time_totals` (and `find_time_tracking_worker_period` for a window)
+  to get total hours worked over a recent period (default: last 90 days).
+- Cross-check overtime via `find_worker_payslips` (hours worked vs scheduled).
+- If the worker does not use time tracking, note that data is unavailable.
+
+### STEP 3 — Evaluate & score
+| If | `score` | `note` |
+|---|---|---|
+| sustained overload (e.g. avg weekly hours ≥ 120% of scheduled, or persistent overtime) | `1` | `ALERT - Sustained overload. {detail}.` |
+| elevated workload (e.g. 105–120% of scheduled) | `2` | `WATCH - Elevated workload. {detail}.` |
+| workload within normal range | `3` | `ALL CLEAR - Workload within normal range.` |
+
+Thresholds confirmed: average weekly hours ≥ 120% of scheduled FTE hours (sustained over 4+ consecutive weeks) OR payslip OT > 20% of base hours = score 1; 105–119% OR OT 10–20% = score 2; ≤ 104% and OT < 10% = score 3.
+{detail} must contain: average weekly hours worked, scheduled FTE weekly hours, percentage over schedule, and the observation window (number of weeks).
+If time-tracking data is unavailable but payslip OT line is present, use payslip OT percentage as the sole signal.
+Convention: 1 = strongest signal / worst, 3 = healthy.
+
+### STEP 4 — Return the report (do NOT write anything)
+```
+{
+  "dimension": "WORKLOAD",
+  "score": <1 | 2 | 3>,
+  "note": "<note from STEP 3>",
+  "actionHint": "NONE"
+}
+```
+
+## Error handling
+- If no time-tracking/hours data is available, return:
+  `{ "dimension": "WORKLOAD", "score": 2, "note": "WATCH - No time-tracking data available; manual review needed.", "actionHint": "NONE" }`.
+- Never write the BO. Never fire a business process. Read and return only.

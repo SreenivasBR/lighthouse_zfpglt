@@ -1,0 +1,20 @@
+{
+  "id": "agentSignalListCard",
+  "parameters": ["title", "subtitle", "dataSet"],
+  "body": {
+    "type": "listCard",
+    "title": "<% title %>",
+    "subtitle": "<% subtitle %>",
+    "on": "<% dataSet %>",
+    "as": "row",
+    "limit": 15,
+    "template": {
+      "label": "<% row.value %>",
+      "value": "<% '' %>",
+      "indicator": {
+        "color": "blue",
+        "label": "<% row.id %>"
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <style>
+      .navy { fill: #0F1E3D; }
+      .navy-stroke { stroke: #0F1E3D; }
+      .teal { fill: #2BB3A3; }
+      .teal-stroke { stroke: #2BB3A3; }
+      .gold { fill: #E6B53D; }
+      .gold-stroke { stroke: #E6B53D; }
+      .grey { fill: #E5E8EE; }
+      .grey-stroke { stroke: #8893A5; }
+      .label-white { fill: #FFFFFF; font-size: 14px; font-weight: 600; }
+      .label-navy { fill: #0F1E3D; font-size: 13px; }
+      .label-navy-b { fill: #0F1E3D; font-size: 14px; font-weight: 700; }
+      .label-mute { fill: #5A6478; font-size: 11px; }
+      .arrow { fill: none; stroke: #0F1E3D; stroke-width: 1.6; marker-end: url(#arr); }
+      .arrow-teal { fill: none; stroke: #2BB3A3; stroke-width: 1.8; marker-end: url(#arrT); }
+      .arrow-gold { fill: none; stroke: #E6B53D; stroke-width: 1.8; marker-end: url(#arrG); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0F1E3D"/>
+    </marker>
+    <marker id="arrT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2BB3A3"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E6B53D"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="32" class="label-navy-b" font-size="18">Lighthouse — System Architecture</text>
+  <text x="20" y="52" class="label-mute">Workday Extend app + AI Platform agents · App ID: lighthouse_zfpglt</text>
+
+  <!-- Top: users -->
+  <rect x="40"  y="80" width="200" height="60" rx="10" class="grey" stroke="#8893A5"/>
+  <text x="140" y="105" text-anchor="middle" class="label-navy-b">Manager</text>
+  <text x="140" y="125" text-anchor="middle" class="label-navy">via PMD pages</text>
+
+  <rect x="280" y="80" width="200" height="60" rx="10" class="grey" stroke="#8893A5"/>
+  <text x="380" y="105" text-anchor="middle" class="label-navy-b">Manager / Admin</text>
+  <text x="380" y="125" text-anchor="middle" class="label-navy">via Self-Service Chat</text>
+
+  <rect x="520" y="80" width="200" height="60" rx="10" class="grey" stroke="#8893A5"/>
+  <text x="620" y="105" text-anchor="middle" class="label-navy-b">App Admin</text>
+  <text x="620" y="125" text-anchor="middle" class="label-navy">manage agent catalog</text>
+
+  <rect x="760" y="80" width="180" height="60" rx="10" class="grey" stroke="#8893A5"/>
+  <text x="850" y="105" text-anchor="middle" class="label-navy-b">Comp Admin</text>
+  <text x="850" y="125" text-anchor="middle" class="label-navy">act on comp requests</text>
+
+  <!-- Surface layer -->
+  <rect x="40"  y="170" width="200" height="100" rx="10" class="navy"/>
+  <text x="140" y="195" text-anchor="middle" class="label-white">PMD Pages</text>
+  <text x="140" y="215" text-anchor="middle" fill="#C7D2E4" font-size="11">Dashboard · Team Radar</text>
+  <text x="140" y="232" text-anchor="middle" fill="#C7D2E4" font-size="11">Person Detail · Coach Action</text>
+  <text x="140" y="249" text-anchor="middle" fill="#C7D2E4" font-size="11">Scan Setup · Reporting</text>
+
+  <rect x="280" y="170" width="200" height="100" rx="10" class="navy"/>
+  <text x="380" y="195" text-anchor="middle" class="label-white">A2UI Chat Pages</text>
+  <text x="380" y="215" text-anchor="middle" fill="#C7D2E4" font-size="11">LogCoachAction</text>
+  <text x="380" y="232" text-anchor="middle" fill="#C7D2E4" font-size="11">ManageAgentA2UI</text>
+  <text x="380" y="252" text-anchor="middle" fill="#C7D2E4" font-size="11">render via generate_a2ui</text>
+
+  <rect x="520" y="170" width="200" height="100" rx="10" class="navy"/>
+  <text x="620" y="195" text-anchor="middle" class="label-white">Admin Pages</text>
+  <text x="620" y="215" text-anchor="middle" fill="#C7D2E4" font-size="11">S_01_Admin</text>
+  <text x="620" y="232" text-anchor="middle" fill="#C7D2E4" font-size="11">S_02_MaintainAgents</text>
+  <text x="620" y="249" text-anchor="middle" fill="#C7D2E4" font-size="11">A_03_ManagerConfig</text>
+
+  <rect x="760" y="170" width="180" height="100" rx="10" class="navy"/>
+  <text x="850" y="195" text-anchor="middle" class="label-white">CompensationPage</text>
+  <text x="850" y="215" text-anchor="middle" fill="#C7D2E4" font-size="11">event-driven</text>
+  <text x="850" y="232" text-anchor="middle" fill="#C7D2E4" font-size="11">/CompensationPage/</text>
+  <text x="850" y="249" text-anchor="middle" fill="#C7D2E4" font-size="11">{eventId}</text>
+
+  <!-- Arrows users → surfaces -->
+  <path d="M140,140 L140,170" class="arrow"/>
+  <path d="M380,140 L380,170" class="arrow"/>
+  <path d="M620,140 L620,170" class="arrow"/>
+  <path d="M850,140 L850,170" class="arrow"/>
+
+  <!-- BO layer -->
+  <rect x="80" y="320" width="820" height="80" rx="10" fill="#FDF6E3" stroke="#E6B53D" stroke-width="2"/>
+  <text x="490" y="348" text-anchor="middle" class="label-navy-b" font-size="16">EmployeeSignal BO  ·  CoachingAction · LighthouseAgent · CompChangeRequest · Appreciation</text>
+  <text x="490" y="372" text-anchor="middle" class="label-navy">Signal rows (one per worker per sweep)  ·  Anchor rows (sweepWorkers · requestedAgents · sweepLens · sweepThreshold)</text>
+  <text x="490" y="389" text-anchor="middle" class="label-mute">verdict-analysis is the sole writer of EmployeeSignal</text>
+
+  <!-- Arrows surfaces ↔ BO -->
+  <path d="M140,270 L140,320" class="arrow"/>
+  <path d="M380,270 L380,320" class="arrow"/>
+  <path d="M620,270 L620,320" class="arrow"/>
+  <path d="M850,270 L850,320" class="arrow"/>
+
+  <!-- Agent layer -->
+  <rect x="80" y="430" width="820" height="120" rx="10" class="teal" opacity="0.92"/>
+  <text x="490" y="458" text-anchor="middle" class="label-white" font-size="16">master-agent (HEADLESS — invoked by BP)</text>
+  <text x="490" y="478" text-anchor="middle" fill="#EAFBF7" font-size="12">time-off · workload · tenure · recognition · skill-gap · compensation  →  verdict-analysis</text>
+  <rect x="100" y="495" width="780" height="40" rx="6" fill="#FFFFFF" opacity="0.18"/>
+  <text x="490" y="513" text-anchor="middle" class="label-white" font-size="11">Each evaluator returns (score, note). verdict-analysis synthesises riskScore / riskLevel / topDriver,</text>
+  <text x="490" y="528" text-anchor="middle" class="label-white" font-size="11">writes the row atomically, and fires Workday BPs (request time off / comp / appreciation).</text>
+
+  <!-- Arrow: anchor in BO triggers BP → master -->
+  <path d="M490,400 L490,430" class="arrow-gold"/>
+  <text x="500" y="420" class="label-mute">TriggerTimeOffAnalysis BP</text>
+
+  <!-- Arrow back: verdict writes BO -->
+  <path d="M740,430 C 760,420 770,410 760,400" class="arrow-teal"/>
+  <text x="730" y="418" class="label-mute" fill="#2BB3A3">writes</text>
+
+  <!-- Legend -->
+  <g transform="translate(40,575)">
+    <rect x="0" y="0" width="14" height="14" class="navy"/>
+    <text x="20" y="12" class="label-navy" font-size="11">PMD / A2UI surface</text>
+    <rect x="160" y="0" width="14" height="14" fill="#FDF6E3" stroke="#E6B53D" stroke-width="2"/>
+    <text x="180" y="12" class="label-navy" font-size="11">Workday Extend BO</text>
+    <rect x="320" y="0" width="14" height="14" class="teal"/>
+    <text x="340" y="12" class="label-navy" font-size="11">Agent / Skill</text>
+    <line x1="470" y1="7" x2="495" y2="7" class="arrow-gold"/>
+    <text x="500" y="12" class="label-navy" font-size="11">Business Process fire</text>
+    <line x1="660" y1="7" x2="685" y2="7" class="arrow-teal"/>
+    <text x="690" y="12" class="label-navy" font-size="11">Agent writes / patches BO</text>
+  </g>
+</svg>

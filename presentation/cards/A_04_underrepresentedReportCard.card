@@ -1,0 +1,23 @@
+{
+  "id": "A_04_underrepresentedReportCard",
+  "header": {
+    "title": "LGBTQ+ & Underrepresented Groups",
+    "subtitle": "Aggregate signals for LGBTQ+ and other underrepresented cohorts.",
+    "icon": "wd-accent-community",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "View report",
+        "taskReference": {
+          "taskId": "A_04_Reporting"
+        }
+      }
+    ]
+  }
+}

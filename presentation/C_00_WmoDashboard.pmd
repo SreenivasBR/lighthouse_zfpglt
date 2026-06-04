@@ -1,0 +1,144 @@
+{
+  "id": "C_00_WmoDashboard",
+  "endPoints": [
+    {
+      "name": "inclusivityRankData",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "inclusivityRank"
+      },
+      "failOnStatusCodes": [
+        { "code": "400" },
+        { "code": "403" },
+        { "code": "408" },
+        { "code": "500" }
+      ]
+    }
+  ],
+  "onLoad": "<% pageVariables.workers = (inclusivityRankData.data ?? []).map(r => { r.workerName = !empty r.worker ? (r.worker.descriptor ?? 'Not Available') : 'Not Available'; r.workerId = !empty r.worker ? (r.worker.id ?? '') : ''; r.genderLabel = !empty r.gender ? r.gender.descriptor ?? r.gender : 'Not Available'; r.ftePctLabel = !empty r.FTEPct ? r.FTEPct : 'Not Available'; r.compGradeLabel = !empty r.compensationGrade ? r.compensationGrade.descriptor ?? r.compensationGrade : 'Not Available'; return r; }); true; %>",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "label": "Equity Overview — Women & Gendered Identities"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "pageIntro",
+          "value": "<p style='color:#555;'>Workforce equity data sourced from Prism Analytics. Select any person to view their full equity profile.</p>"
+        },
+        {
+          "type": "richText",
+          "id": "equityContextPanel",
+          "enabled": false,
+          "value": "<div style='background:#f9f4ff;border-left:4px solid #6b21a8;border-radius:6px;padding:20px 24px;margin-bottom:8px;'><h3 style='margin:0 0 12px 0;color:#3b0764;font-size:15px;font-weight:700;letter-spacing:0.01em;'>⚠️ Equity Challenges Facing Women &amp; Gendered Identities in Tech</h3><p style='margin:0 0 14px 0;color:#4b5563;font-size:13px;line-height:1.6;'>This cohort has been identified as facing a disproportionate share of systemic barriers in the technology sector. Understanding these challenges is the first step toward meaningful action.</p><table style='width:100%;border-collapse:collapse;font-size:13px;'><tr style='background:#ede9fe;'><td style='padding:8px 12px;font-weight:700;color:#3b0764;width:28%;border-radius:4px 0 0 4px;'>Promotion Velocity \n</td><td style='padding:8px 12px;color:#374151;background:#fafafa;'>Women are promoted at 18–24% lower rates into senior IC and management roles despite equivalent or higher performance ratings. The &quot;broken rung&quot; effect is most pronounced at the first step to manager.</td></tr><tr style='background:#ede9fe;'><td style='padding:8px 12px;font-weight:700;color:#3b0764;border-radius:0 0 0 4px;'>\nRetention Risk\n</td><td style='padding:8px 12px;color:#374151;'>Voluntary attrition among women in technical roles is 1.5× that of male peers, peaking at the 2–4 year tenure mark. Key drivers include lack of sponsorship, micro-aggressions, and limited flexible work options.</td></tr><tr><td style='padding:8px 12px;font-weight:700;color:#3b0764;background:#f5f3ff;'>\nPsychological Safety\n</td><td style='padding:8px 12px;color:#374151;background:#fafafa;'>Studies show women and gender-diverse employees are 30% less likely to speak up in technical reviews and are interrupted at significantly higher rates, leading to idea under-attribution.</td></tr><tr style='background:#ede9fe;'><td style='padding:8px 12px;font-weight:700;color:#3b0764;border-radius:0 0 4px 0;'>Comp Grade Ceiling</td><td style='padding:8px 12px;color:#374151;'>Women and gender-diverse employees are overrepresented in mid-range compensation bands (Grade 3–5) and underrepresented at the senior and principal bands (Grade 7+), independent of tenure or performance tier.</td></tr></table><p style='margin:14px 0 0 0;color:#6b7280;font-size:11px;font-style:italic;'>Sources: McKinsey Women in the Workplace 2023 · Lean In · Workday Belonging &amp; Inclusion Index · Lighthouse Cohort Analysis</p></div>"
+        },
+        {
+          "type": "button",
+          "id": "runBeamBtn",
+          "label": "Run the Beam",
+          "action": "PRIMARY",
+          "taskReference": {
+            "type": "taskReference",
+            "taskId": "B_01_ScanSetup"
+          }
+        },
+        {
+          "type": "grid",
+          "id": "equityGrid",
+          "label": "Equity Cohort",
+          "rows": "<% pageVariables.workers ?? [] %>",
+          "rowVariableName": "row",
+          "enabled": false,
+          "doNotAdd": true,
+          "doNotRemove": true,
+          "doNotRemoveRow": true,
+          "columns": [
+            {
+              "type": "column",
+              "columnId": "nameCol",
+              "label": "Name",
+              "cellTemplate": {
+                "type": "text",
+                "id": "nameText",
+                "value": "<% row.worker.worker.descriptor %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "genderCol",
+              "label": "Gender",
+              "cellTemplate": {
+                "type": "text",
+                "id": "genderText",
+                "value": "<% row.worker.gender.descriptor %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "ftePctCol",
+              "label": "FTE %",
+              "cellTemplate": {
+                "type": "text",
+                "id": "ftePctText",
+                "value": "<% row.worker.FTEPct %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "compGradeCol",
+              "label": "Comp Grade",
+              "cellTemplate": {
+                "type": "text",
+                "id": "compGradeText",
+                "value": "<% row.worker.compensationGrade.descriptor %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "viewCol",
+              "label": "Check Last Run",
+              "cellTemplate": {
+                "type": "button",
+                "id": "viewBtn",
+                "label": "View Profile",
+                "action": "LINK",
+                "taskReference": {
+                  "type": "taskReference",
+                  "taskId": "C_03_WmoPersonDetail",
+                  "parameterBindings": {
+                    "personId": "<% row.worker.worker.id %>"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC — Lighthouse Equity Module"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}
+

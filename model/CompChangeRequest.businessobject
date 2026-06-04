@@ -1,0 +1,84 @@
+{
+  "id": 3,
+  "name": "CompChangeRequest",
+  "label": "Comp Change Request",
+  "defaultSecurityDomains": ["SecureLighthousePages"],
+  "defaultCollection": {
+    "name": "compChangeRequests",
+    "label": "Comp Change Requests",
+    "description": "A manager-raised compensation change request prompted by the Compensation agent."
+  },
+  "fields": [
+    {
+      "id": 1,
+      "name": "worker",
+      "type": "SINGLE_INSTANCE",
+      "target": "WORKER",
+      "label": "Worker",
+      "secureByTarget": false,
+      "useForDisplay": false,
+      "isPurgeable": true
+    },
+    {
+      "id": 2,
+      "name": "currentPosition",
+      "type": "TEXT",
+      "label": "Current Pay Position",
+      "description": "Abstracted, e.g. Below peer median",
+      "isPurgeable": true
+    },
+    {
+      "id": 3,
+      "name": "requestedAction",
+      "type": "TEXT",
+      "label": "Requested Action",
+      "description": "MARKET_ADJUSTMENT, OFF_CYCLE_INCREASE, BAND_REVIEW",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 4,
+      "name": "justification",
+      "type": "RICH_TEXT",
+      "label": "Justification",
+      "isPurgeable": true
+    },
+    {
+      "id": 5,
+      "name": "status",
+      "type": "TEXT",
+      "label": "Status",
+      "description": "SUBMITTED",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 6,
+      "name": "requestName",
+      "type": "TEXT",
+      "label": "Request Name",
+      "useForDisplay": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 7,
+      "name": "requestReferenceId",
+      "type": "TEXT",
+      "label": "Request Reference ID",
+      "isReferenceId": true,
+      "useForDisplay": false,
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 8,
+      "name": "createdBy",
+      "type": "SINGLE_INSTANCE",
+      "target": "WORKER",
+      "label": "Created By",
+      "secureByTarget": false,
+      "useForDisplay": false,
+      "isPurgeable": true
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+---
+name: tenure-analysis
+description: >
+  Tenure/change evaluator for the Lighthouse `master-agent`. Given one worker, assesses time in
+  role and recent change (manager moves, reorgs, stalled growth) and RETURNS a tenure score
+  (1/2/3) and a manager-facing note. Pure evaluator — does NOT write the EmployeeSignal record
+  and does NOT trigger any business process. verdict-analysis performs the single write at the end.
+metadata:
+  tags:
+    - tenure
+    - change
+    - stalled-growth
+    - lighthouse-sweep
+allowed-tools:
+  - find_staffing_workers
+  - find_worker_service_dates
+  - list_worker_history_events
+  - find_staffing_change_job
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: find_worker_service_dates
+    wid: "6b1db753fd82100027d4d4b0f2cd001f"
+  - name: list_worker_history_events
+    wid: "0466c187aaa210007fd391ff62390000"
+  - name: find_staffing_change_job
+    wid: "90151d6c4ff110001b21034f9a49025a"
+---
+
+# Tenure / Change Analysis Skill (Lighthouse `master-agent`)
+
+A **headless, per-worker evaluator**. The master supplies **one worker** (WID + name). You assess
+time-in-role and recent change and **return a report**. No BO write, no business process.
+
+## What this skill IS and IS NOT
+- ✅ Reads service dates + change history and **returns** `{ score, note }`.
+- ❌ Does **NOT** write the EmployeeSignal record (verdict-analysis is the sole writer).
+- ❌ Does **NOT** fire any business process.
+
+## Execution rules
+- Headless — never ask, never confirm, never produce a long report. Evaluate and return.
+- Touch only the tenure dimension.
+
+---
+
+### STEP 1 — Resolve the worker
+- Use the supplied WID + name. No `me` lookup. Call `find_staffing_workers` for current position/title.
+
+### STEP 2 — Gather tenure + change facts
+- Call `find_worker_service_dates` for hire date, time in current role, total tenure.
+- Call the change-history tool for recent job changes, manager changes, reorgs, last promotion date.
+
+### STEP 3 — Evaluate & score
+| If | `score` | `note` |
+|---|---|---|
+| stalled growth / disruptive change (e.g. > {N} months in role with no promotion, or recent manager change) | `1` | `ALERT - {detail} — stalled growth or recent disruptive change.` |
+| some risk (e.g. approaching the stall threshold) | `2` | `WATCH - {detail}.` |
+| healthy tenure/change pattern | `3` | `ALL CLEAR - Tenure and change pattern look healthy.` |
+
+Thresholds confirmed: > 24 months in current role with no promotion or lateral move = score 1 (stall); 18–24 months = score 2 (approaching stall); < 18 months or recent positive change = score 3.
+Change events that count: promotion, lateral transfer, manager change (involuntary reorg), demotion. Voluntary lateral moves count as healthy change.
+{detail} must contain: months in current role, date of last change event, type of last change, and total tenure at company.
+Convention: 1 = strongest signal / worst, 3 = healthy.
+
+### STEP 4 — Return the report (do NOT write anything)
+```
+{
+  "dimension": "TENURE",
+  "score": <1 | 2 | 3>,
+  "note": "<note from STEP 3>",
+  "actionHint": "NONE"
+}
+```
+
+## Error handling
+- If service-date / history data can't be retrieved, return:
+  `{ "dimension": "TENURE", "score": 2, "note": "WATCH - Could not retrieve tenure/change data; manual review needed.", "actionHint": "NONE" }`.
+- Never write the BO. Never fire a business process. Read and return only.

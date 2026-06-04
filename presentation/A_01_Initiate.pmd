@@ -1,0 +1,63 @@
+{
+  "id": "A_01_Initiate",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Initiate"
+    },
+    "body": {
+      "type": "columnLayout",
+      "id": "initiateColumns",
+      "columns": [
+        {
+          "type": "layoutSection",
+          "id": "leftColumn",
+          "children": [
+            {
+              "type": "cardContainer",
+              "id": "leftCardContainer",
+              "cards": [
+                {
+                  "type": "card",
+                  "cardId": "A_01_lighthouseGeneralCard"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "layoutSection",
+          "id": "rightColumn",
+          "children": [
+            {
+              "type": "cardContainer",
+              "id": "rightCardContainer",
+              "cards": [
+                {
+                  "type": "card",
+                  "cardId": "A_01_lighthouseWmoCard"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

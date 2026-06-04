@@ -1,0 +1,19 @@
+{
+  "id": 2,
+  "name": "CompensationBP",
+  "label": "Compensation",
+  "description": "Sends a recognition note with points and a badge to a worker. Appears in recipient's inbox as an action step.",
+  "useForOrchestrate": true,
+  "allowsCancel": true,
+  "allowsManualSendBack": false,
+  "targetBusinessObject": "CompChangeRequest",
+  "securityDomains": ["SecureLighthousePages"],
+  "actionSteps": [
+    {
+      "id": 1,
+      "name": "CompensationPage",
+      "label": "Compensation Page",
+      "pageRoute": "/CompensationPage?eventStepId={eventStepId}"
+    }
+  ]
+}

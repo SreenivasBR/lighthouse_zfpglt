@@ -1,0 +1,93 @@
+{
+  "id": "C_03_WmoPersonDetail",
+  "endPoints": [
+    {
+      "name": "inclusivityRankData",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "inclusivityRank"
+      },
+      "failOnStatusCodes": [
+        { "code": "400" },
+        { "code": "403" },
+        { "code": "408" },
+        { "code": "500" }
+      ]
+    }
+  ],
+  "onLoad": "<% pageVariables.person = null; (inclusivityRankData.data ?? []).forEach(r => { if (!empty r.worker && !empty r.worker.id && r.worker.id == queryParams.personId) { r.workerName = r.worker.descriptor ?? 'Not Available'; r.genderLabel = !empty r.gender ? (r.gender.descriptor ?? r.gender) : 'Not Available'; r.ftePctLabel = !empty r.FTEPct ? r.FTEPct : 'Not Available'; r.compGradeLabel = !empty r.compensationGrade ? (r.compensationGrade.descriptor ?? r.compensationGrade) : 'Not Available'; pageVariables.person = r; } }); true; %>",
+  "presentation": {
+    "pageType": "view",
+    "title": {
+      "type": "title",
+      "label": "<% !empty pageVariables.person ? (pageVariables.person.workerName ?? 'Equity Profile') : 'Equity Profile' %>"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "button",
+          "id": "backBtn",
+          "label": "← Back to Equity Overview",
+          "action": "LINK",
+          "taskReference": {
+            "type": "taskReference",
+            "taskId": "C_00_WmoDashboard"
+          }
+        },
+        {
+          "type": "fieldSet",
+          "id": "identityFs",
+          "title": "Identity Data",
+          "horizontal": false,
+          "children": [
+            {
+              "type": "readOnlyText",
+              "id": "notFoundMsg",
+              "value": "No Prism record found for this person.",
+              "visible": "<% empty pageVariables.person %>"
+            },
+            {
+              "type": "section",
+              "id": "identityDetails",
+              "horizontal": false,
+              "visible": "<% !empty pageVariables.person %>",
+              "children": [
+                {
+                  "type": "richText",
+                  "id": "genderField",
+                  "value": "<% '<p><b>Gender</b><br/>' + (pageVariables.person.genderLabel ?? 'Not Available') + '</p>' %>"
+                },
+                {
+                  "type": "richText",
+                  "id": "ftePctField",
+                  "value": "<% '<p><b>FTE %</b><br/>' + (pageVariables.person.ftePctLabel ?? 'Not Available') + '</p>' %>"
+                },
+                {
+                  "type": "richText",
+                  "id": "compGradeField",
+                  "value": "<% '<p><b>Compensation Grade</b><br/>' + (pageVariables.person.compGradeLabel ?? 'Not Available') + '</p>' %>"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC — Lighthouse Equity Module"
+        }
+      ]
+    }
+  },
+  "securityDomains": ["SecureLighthousePages"]
+}
+

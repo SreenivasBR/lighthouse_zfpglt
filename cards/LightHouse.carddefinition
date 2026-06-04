@@ -1,0 +1,28 @@
+{
+  "id": "LightHouse",
+  "presentation": {
+    "type": "inlineCard",
+    "header": {
+      "type": "cardHeader",
+      "title": "Lighthouse",
+      "_subtitle": "See the rocks before your team hits them.",
+      "icon": "Lighthouse.png",
+      "indicator": {
+        "label": "New App!",
+        "color": "GREEN"
+      }
+    },
+    "body": {
+      "type": "simpleCard",
+      "value": "Multi-agent early-warning system that reads workload, time-off, and engagement signals across your team and guides you to step in before burnout becomes an exit."
+    },
+    "footer": [
+      {
+        "label": "Open Lighthouse",
+        "taskReference": {
+          "taskId": "A_01_Initiate"
+        }
+      }
+    ]
+  }
+}

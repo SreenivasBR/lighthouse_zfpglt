@@ -1,0 +1,31 @@
+{
+  "id": "B_05_ScanConclusion",
+  "endPoints": [],
+  "presentation": {
+    "pageType": "confirm",
+    "title": {
+      "type": "title",
+      "label": "Safe Passage Charted"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "doneMessage",
+          "value": "<h2>Action logged.</h2><p>Lighthouse has recorded your check-in. The beam keeps sweeping - you'll see updated signals on your next visit.</p>"
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": []
+    },
+    "micro": true,
+    "microConclusion": true
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

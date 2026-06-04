@@ -1,0 +1,28 @@
+{
+  "id": "workerVerdictCard",
+  "parameters": ["title", "subtitle", "icon", "indicatorLabel", "indicatorColor", "body", "workerId"],
+  "header": {
+    "title": "<% title %>",
+    "subtitle": "<% subtitle %>",
+    "icon": "<% icon %>",
+    "indicator": {
+      "label": "<% indicatorLabel %>",
+      "color": "<% indicatorColor %>"
+    }
+  },
+  "body": {
+    "type": "simpleCard",
+    "value": "<% body %>"
+  },
+  "footer": [
+    {
+      "label": "Open dossier",
+      "taskReference": {
+        "taskId": "B_03_PersonDetail",
+        "parameterBindings": {
+          "personId": "<% workerId %>"
+        }
+      }
+    }
+  ]
+}

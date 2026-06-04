@@ -1,0 +1,214 @@
+{
+  "appProperties": [],
+  "flowDefinitions": [
+    {
+      "id": "sweepFlow",
+      "name": "sweepFlow",
+      "flowSteps": [
+        {
+          "id": "setupStep",
+          "transitions": [
+            {
+              "id": "toRunning",
+              "order": "a",
+              "value": "runningStep",
+              "condition": "<% flowVariables.StartSweep == true %>"
+            }
+          ],
+          "startsFlow": true,
+          "taskId": "B_01_ScanSetup"
+        },
+        {
+          "id": "runningStep",
+          "endsFlow": true,
+          "taskId": "B_06_SweepRunning"
+        }
+      ]
+    },
+    {
+      "id": "coachFlow",
+      "name": "coachFlow",
+      "flowSteps": [
+        {
+          "id": "coachStep",
+          "transitions": [
+            {
+              "id": "toConclusion",
+              "order": "a",
+              "value": "conclusionStep",
+              "condition": "<% flowVariables.LogAction == true %>"
+            }
+          ],
+          "startsFlow": true,
+          "taskId": "B_04_CoachAction"
+        },
+        {
+          "id": "conclusionStep",
+          "endsFlow": true,
+          "taskId": "B_05_ScanConclusion"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "00_LandingPage",
+      "routingPattern": "/",
+      "page": {
+        "id": "00_LandingPage"
+      }
+    },
+    {
+      "id": "A_01_Initiate",
+      "routingPattern": "/A_01_Initiate",
+      "page": {
+        "id": "A_01_Initiate"
+      }
+    },
+    {
+      "id": "B_00_Dashboard",
+      "routingPattern": "/B_00_Dashboard",
+      "page": {
+        "id": "B_00_Dashboard"
+      }
+    },
+    {
+      "id": "A_03_ManagerConfig",
+      "routingPattern": "/A_03_ManagerConfig",
+      "page": {
+        "id": "A_03_ManagerConfig"
+      }
+    },
+    {
+      "id": "A_04_Reporting",
+      "routingPattern": "/A_04_Reporting",
+      "page": {
+        "id": "A_04_Reporting"
+      }
+    },
+    {
+      "id": "B_01_ScanSetup",
+      "routingPattern": "/B_01_ScanSetup",
+      "page": {
+        "id": "B_01_ScanSetup"
+      }
+    },
+    {
+      "id": "B_02_TeamRadar",
+      "routingPattern": "/B_02_TeamRadar",
+      "page": {
+        "id": "B_02_TeamRadar"
+      }
+    },
+    {
+      "id": "B_03_PersonDetail",
+      "routingPattern": "/B_03_PersonDetail",
+      "page": {
+        "id": "B_03_PersonDetail"
+      }
+    },
+    {
+      "id": "B_04_CoachAction",
+      "routingPattern": "/B_04_CoachAction",
+      "page": {
+        "id": "B_04_CoachAction"
+      }
+    },
+    {
+      "id": "B_05_ScanConclusion",
+      "routingPattern": "/B_05_ScanConclusion",
+      "page": {
+        "id": "B_05_ScanConclusion"
+      }
+    },
+    {
+      "id": "C_00_WmoDashboard",
+      "routingPattern": "/C_00_WmoDashboard",
+      "page": {
+        "id": "C_00_WmoDashboard"
+      }
+    },
+    {
+      "id": "C_03_WmoPersonDetail",
+      "routingPattern": "/C_03_WmoPersonDetail",
+      "page": {
+        "id": "C_03_WmoPersonDetail"
+      },
+      "queryParams": [
+        "personId"
+      ]
+    },
+    {
+      "id": "S_01_Admin",
+      "routingPattern": "/S_01_Admin",
+      "page": {
+        "id": "S_01_Admin"
+      }
+    },
+    {
+      "id": "S_02_MaintainAgents",
+      "routingPattern": "/S_02_MaintainAgents",
+      "page": {
+        "id": "S_02_MaintainAgents"
+      }
+    },
+    {
+      "id": "ManageAgentA2UI",
+      "routingPattern": "/ManageAgentA2UI",
+      "page": {
+        "id": "ManageAgentA2UI"
+      }
+    },
+    {
+      "id": "LogCoachAction",
+      "routingPattern": "/LogCoachAction",
+      "page": {
+        "id": "LogCoachAction"
+      }
+    },
+    {
+      "id": "CompensationPage",
+      "routingPattern": "/CompensationPage/{eventId}",
+      "page": {
+        "id": "CompensationPage"
+      }
+    },
+    {
+      "id": "B_06_SweepRunning",
+      "routingPattern": "/B_06_SweepRunning",
+      "page": {
+        "id": "B_06_SweepRunning"
+      }
+    },
+    {
+      "id": "LightHouse",
+      "routingPattern": "/LightHouse",
+      "page": {
+        "id": "LightHouse"
+      }
+    }
+  ],
+  "applicationId": "lighthouse_zfpglt",
+  "dataProviders": [
+    {
+      "key": "workday-wql",
+      "value": "<% apiGatewayEndpoint + '/wql/v1/' %>"
+    },
+    {
+      "key": "workday-app",
+      "value": "<% apiGatewayEndpoint + '/apps/' + site.applicationId + '/v1/' %>"
+    },
+    {
+      "key": "workday-common",
+      "value": "<% apiGatewayEndpoint + '/common/v1/' %>"
+    },
+    {
+      "key": "orchestration",
+      "value": "<% apiGatewayEndpoint + '/orchestrate/v1/apps/' + site.applicationId + '/orchestrations/' %>"
+    },
+    {
+      "key": "lighthouseImages",
+      "value": "https://raw.githubusercontent.com/SreenivasBR/lighthouse-images/main/"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "LogCoachAction",
+  "a2ui": true,
+  "securityDomains": [
+    "SecureLighthousePages"
+  ],
+  "presentation": {
+    "title": {
+      "type": "title",
+      "label": "Log Coach Action"
+    },
+    "body": {
+      "type": "chatCard",
+      "children": [
+        {
+          "type": "chatText",
+          "text": "<% 'Log coach action for ' + (queryParams.workerName ?? 'this worker') %>",
+          "variant": "H3"
+        },
+        {
+          "type": "chatText",
+          "text": "<% empty queryParams.signalSummary ? '' : queryParams.signalSummary %>",
+          "variant": "CAPTION"
+        },
+        {
+          "type": "chatDivider"
+        },
+        {
+          "type": "chatHidden",
+          "value": "<% queryParams.workerWid ?? '' %>",
+          "valuePath": "/workerWid"
+        },
+        {
+          "type": "chatHidden",
+          "value": "<% queryParams.signalWid ?? '' %>",
+          "valuePath": "/signalWid"
+        },
+        {
+          "type": "chatChoicePicker",
+          "label": "Play Type",
+          "valuePath": "/playType",
+          "value": "<% [queryParams.suggestedPlay ?? 'GROWTH_CONVERSATION'] %>",
+          "variant": "MUTUALLY_EXCLUSIVE",
+          "options": "<% [{'label':'1:1 / Growth Conversation','value':'GROWTH_CONVERSATION'},{'label':'Compensation Review','value':'COMP_REVIEW'},{'label':'Re-engage / Recognition','value':'RE_ENGAGE'},{'label':'Protect Time / Time-Off Nudge','value':'PROTECT_TIME'},{'label':'Skip-Level Check-In','value':'SKIP_LEVEL'}] %>"
+        },
+        {
+          "type": "chatDateTimeInput",
+          "label": "Conversation Date",
+          "value": "",
+          "valuePath": "/conversationDate",
+          "enableDate": true,
+          "enableTime": false
+        },
+        {
+          "type": "chatTextField",
+          "label": "Notes",
+          "value": "",
+          "valuePath": "/messageBody",
+          "variant": "LONG_TEXT"
+        },
+        {
+          "type": "chatDivider"
+        },
+        {
+          "type": "chatRow",
+          "justify": "END",
+          "children": [
+            {
+              "type": "chatButton",
+              "label": "Cancel",
+              "action": "cancel",
+              "submitDataModel": false
+            },
+            {
+              "type": "chatButton",
+              "label": "Log Action",
+              "action": "logCoachAction",
+              "variant": "PRIMARY",
+              "submitDataModel": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

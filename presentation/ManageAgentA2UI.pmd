@@ -1,0 +1,100 @@
+{
+  "id": "ManageAgentA2UI",
+  "a2ui": true,
+  "securityDomains": [
+    "ManageLighthouseAgents"
+  ],
+  "endPoints": [
+    {
+      "name": "getAgent",
+      "baseUrlType": "workday-app",
+      "url": "<% 'lighthouseAgents/' + queryParams.id %>",
+      "authType": "sso",
+      "exclude": "<% empty queryParams.id %>",
+      "failOnStatusCodes": [
+        { "code": "400" },
+        { "code": "403" },
+        { "code": "404" },
+        { "code": "500" }
+      ]
+    }
+  ],
+  "presentation": {
+    "title": {
+      "type": "title",
+      "label": "Lighthouse Agent"
+    },
+    "body": {
+      "type": "chatCard",
+      "children": [
+        {
+          "type": "chatText",
+          "text": "<% empty queryParams.id ? 'Add Lighthouse Agent' : 'Edit Lighthouse Agent' %>",
+          "variant": "H3"
+        },
+        {
+          "type": "chatDivider"
+        },
+        {
+          "type": "chatHidden",
+          "value": "<% getAgent.id ?? '' %>",
+          "valuePath": "/id"
+        },
+        {
+          "type": "chatTextField",
+          "label": "Agent Name",
+          "value": "<% getAgent.agentName ?? (queryParams.agentName ?? '') %>",
+          "valuePath": "/agentName"
+        },
+        {
+          "type": "chatTextField",
+          "label": "Type",
+          "value": "<% getAgent.agentType ?? '' %>",
+          "valuePath": "/agentType"
+        },
+        {
+          "type": "chatTextField",
+          "label": "Description",
+          "value": "<% getAgent.agentDescription ?? '' %>",
+          "valuePath": "/agentDescription",
+          "variant": "LONG_TEXT"
+        },
+        {
+          "type": "chatCheckBox",
+          "label": "Active",
+          "value": "<% getAgent.isActive ?? true %>",
+          "valuePath": "/isActive"
+        },
+        {
+          "type": "chatTextField",
+          "label": "Sort Order",
+          "value": "<% getAgent.sortOrder ?? '' %>",
+          "valuePath": "/sortOrder",
+          "variant": "NUMBER"
+        },
+        {
+          "type": "chatDivider"
+        },
+        {
+          "type": "chatRow",
+          "justify": "END",
+          "children": [
+            {
+              "type": "chatButton",
+              "label": "Cancel",
+              "action": "cancel",
+              "submitDataModel": false
+            },
+            {
+              "type": "chatButton",
+              "label": "<% empty queryParams.id ? 'Add' : 'Save' %>",
+              "action": "<% empty queryParams.id ? 'add' : 'update' %>",
+              "variant": "PRIMARY",
+              "submitDataModel": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

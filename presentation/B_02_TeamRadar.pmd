@@ -1,0 +1,225 @@
+{
+  "id": "B_02_TeamRadar",
+  "securityDomains": [
+    "SecureLighthousePages"
+  ],
+  "include": [
+    "lighthouseData.script"
+  ],
+  "endPoints": [
+    {
+      "name": "myDirectReports",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "myDirectReports"
+      },
+      "failOnStatusCodes": [
+        { "code": "400" },
+        { "code": "403" },
+        { "code": "408" },
+        { "code": "500" }
+      ],
+      "_info": "The current user's direct reports (returns rows only if they have any)"
+    },
+    {
+      "name": "employeeSignals",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "employeeSignals"
+      },
+      "failOnStatusCodes": [
+        { "code": "400" },
+        { "code": "403" },
+        { "code": "408" },
+        { "code": "500" }
+      ],
+      "_info": "Signal records from the EmployeeSignal BO, joined to workers by worker WID"
+    }
+  ],
+  "onLoad": "<%
+    pageVariables.signalMap = {:};
+    (employeeSignals.data ?? []).forEach(s => {
+      if (!empty s.worker && !empty s.worker.id) {
+        pageVariables.signalMap[s.worker.id] = s;
+      }
+    });
+    pageVariables.team = (myDirectReports.data ?? []).map(w => {
+      var sig = !empty w.worker && !empty w.worker.id ? pageVariables.signalMap[w.worker.id] : null;
+      if (!empty sig) {
+        w.riskLevel = sig.riskLevel;
+        w.topDriver = sig.topDriver;
+        w.timeOffNote = sig.timeOffNote;
+        w.workloadNote = sig.workloadNote;
+        w.tenureNote = sig.tenureNote;
+        w.recognitionNote = sig.recognitionNote;
+        w.skillGapNote = sig.skillGapNote;
+        w.compNote = sig.compNote;
+      }
+      return w;
+    });
+
+    var shape = function(noteField) {
+      return pageVariables.team.map(w => {
+        return {
+          'id': (!empty w.worker ? (w.worker.descriptor ?? 'Not Available') : 'Not Available'),
+          'value': (w[noteField] ?? 'Not Available')
+        };
+      });
+    };
+
+    pageVariables.timeOffData     = shape('timeOffNote');
+    pageVariables.workloadData    = shape('workloadNote');
+    pageVariables.tenureData      = shape('tenureNote');
+    pageVariables.recognitionData = shape('recognitionNote');
+    pageVariables.skillGapData    = shape('skillGapNote');
+    pageVariables.compData        = shape('compNote');
+    true;
+  %>",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Team Radar"
+    },
+    "body": {
+      "type": "columnLayout",
+      "id": "radarColumns",
+      "columns": [
+        {
+          "type": "layoutSection",
+          "id": "wellbeingCol",
+          "label": "Wellbeing Signals",
+          "children": [
+            {
+              "type": "cardContainer",
+              "id": "wellbeingCards",
+              "cards": [
+                {
+                  "type": "card",
+                  "cardId": "agentSignalListCard",
+                  "parameters": "<% {
+                    'title': 'Time Off & Leave',
+                    'subtitle': 'What was evaluated: unused and deferred leave — withdrawal and inability to step away.',
+                    'dataSet': pageVariables.timeOffData
+                  } %>"
+                },
+                {
+                  "type": "card",
+                  "cardId": "agentSignalListCard",
+                  "parameters": "<% {
+                    'title': 'Workload',
+                    'subtitle': 'What was evaluated: after-hours activity and meeting density — sustained overload.',
+                    'dataSet': pageVariables.workloadData
+                  } %>"
+                },
+                {
+                  "type": "card",
+                  "cardId": "agentSignalListCard",
+                  "parameters": "<% {
+                    'title': 'Tenure & Change',
+                    'subtitle': 'What was evaluated: time in role and recent change — manager moves, reorgs, stalled growth.',
+                    'dataSet': pageVariables.tenureData
+                  } %>"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "layoutSection",
+          "id": "engagementCol",
+          "label": "Engagement Signals",
+          "children": [
+            {
+              "type": "cardContainer",
+              "id": "engagementCards",
+              "cards": [
+                {
+                  "type": "card",
+                  "cardId": "agentSignalListCard",
+                  "parameters": "<% {
+                    'title': 'Recognition',
+                    'subtitle': 'What was evaluated: recognition given and received — a drop is an early disengagement signal.',
+                    'dataSet': pageVariables.recognitionData
+                  } %>"
+                },
+                {
+                  "type": "card",
+                  "cardId": "agentSignalListCard",
+                  "parameters": "<% {
+                    'title': 'Skill Gap',
+                    'subtitle': 'What was evaluated: current skills vs the next role — proposes bootcamps for market readiness.',
+                    'dataSet': pageVariables.skillGapData
+                  } %>"
+                },
+                {
+                  "type": "card",
+                  "cardId": "agentSignalListCard",
+                  "parameters": "<% {
+                    'title': 'Compensation',
+                    'subtitle': 'What was evaluated: pay vs band and peer median — below-market pay is the top attrition driver.',
+                    'dataSet': pageVariables.compData
+                  } %>"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "layoutSection",
+          "id": "verdictCol",
+          "label": "Convergence Verdict",
+          "children": [
+            {
+              "type": "loop",
+              "id": "verdictLoop",
+              "on": "<% pageVariables.team %>",
+              "as": "vRow",
+              "children": [
+                {
+                  "type": "cardContainer",
+                  "id": "verdictCardWrap",
+                  "cards": [
+                    {
+                      "type": "card",
+                      "cardId": "workerVerdictCard",
+                      "parameters": "<%
+                        var lvl = vRow.riskLevel ?? 'NOT_RUN';
+                        var color = lvl == 'ELEVATED' ? 'RED' : (lvl == 'WATCH' ? 'ORANGE' : (lvl == 'ALL_CLEAR' ? 'GREEN' : 'GRAY'));
+                        return {
+                          'title': (!empty vRow.worker ? (vRow.worker.descriptor ?? 'Not Available') : 'Not Available'),
+                          'subtitle': 'Driver: ' + (vRow.topDriver ?? 'Not Available'),
+                          'icon': 'wd-accent-person',
+                          'indicatorLabel': lvl,
+                          'indicatorColor': color,
+                          'body': 'Risk Level: ' + lvl,
+                          'workerId': (!empty vRow.worker ? (vRow.worker.id ?? '') : '')
+                        };
+                      %>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  }
+}

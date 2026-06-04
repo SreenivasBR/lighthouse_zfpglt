@@ -1,0 +1,25 @@
+{
+  "id": "lighthouse_zfpglt",
+  "languages": [
+    {
+      "code": "en-US",
+      "description": "English"
+    }
+  ],
+  "siteAuth": {
+    "authTypes": [
+      {
+        "scheme": "SSO",
+        "id": "sso"
+      },
+      {
+        "scheme": "NoAuth",
+        "id": "noAuth"
+      }
+    ]
+  },
+  "siteId": "lighthouse_zfpglt",
+  "cdnEnabled": true,
+  "siteProperties": [ ],
+  "applicationId": "lighthouse_zfpglt"
+}

@@ -1,0 +1,240 @@
+{
+  "id": "S_02_MaintainAgents",
+  "securityDomains": [
+    "ManageLighthouseAgents"
+  ],
+  "endPoints": [
+    {
+      "name": "lighthouseAgents",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "lighthouseAgents"
+      },
+      "failOnStatusCodes": [
+        { "code": "400" },
+        { "code": "403" },
+        { "code": "408" },
+        { "code": "500" }
+      ]
+    }
+  ],
+  "outboundData": {
+    "responseErrorDetail": {
+      "errorSummary": "<% error %>",
+      "errors": "<% errors.map(item => { item.error }) %>"
+    },
+    "outboundEndPoints": [
+      {
+        "name": "postLighthouseAgents",
+        "_info": "Insert new agent rows in bulk. Reads grid rows where the hidden agentWID is empty.",
+        "url": "<% 'lighthouseAgents?bulk=true' %>",
+        "baseUrlType": "workday-app",
+        "authType": "sso",
+        "exclude": false,
+        "httpMethod": "POST",
+        "onSend": "<%
+          let mainMap = {:};
+          let mainList = [];
+          for (let row : agentsGrid.rows) {
+            if (row.childrenMap.sortOrder.childrenMap.agentWID.value == '') {
+              mainList.add({
+                'agentName': row.childrenMap.agentName.value,
+                'agentType': row.childrenMap.agentType.value,
+                'agentDescription': row.childrenMap.agentDescription.value ?? '',
+                'isActive': row.childrenMap.isActive.value,
+                'sortOrder': row.childrenMap.sortOrder.childrenMap.sortOrder.value
+              });
+            }
+          }
+          mainMap.add('data', mainList);
+          return mainMap;
+        %>",
+        "failOnStatusCodes": [
+          { "code": "400" },
+          { "code": "403" },
+          { "code": "408" },
+          { "code": "500" }
+        ]
+      },
+      {
+        "name": "putLighthouseAgents",
+        "_info": "Update existing agent rows in bulk. Reads grid rows where the hidden agentWID is set.",
+        "url": "<% 'lighthouseAgents?bulk=true' %>",
+        "baseUrlType": "workday-app",
+        "authType": "sso",
+        "exclude": false,
+        "httpMethod": "PUT",
+        "onSend": "<%
+          let mainMap = {:};
+          let mainList = [];
+          for (let row : agentsGrid.rows) {
+            if (row.childrenMap.sortOrder.childrenMap.agentWID.value != '') {
+              mainList.add({
+                'id': row.childrenMap.sortOrder.childrenMap.agentWID.value,
+                'agentName': row.childrenMap.agentName.value,
+                'agentType': row.childrenMap.agentType.value,
+                'agentDescription': row.childrenMap.agentDescription.value ?? '',
+                'isActive': row.childrenMap.isActive.value,
+                'sortOrder': row.childrenMap.sortOrder.childrenMap.sortOrder.value
+              });
+            }
+          }
+          mainMap.add('data', mainList);
+          return mainMap;
+        %>",
+        "failOnStatusCodes": [
+          { "code": "400" },
+          { "code": "403" },
+          { "code": "408" },
+          { "code": "500" }
+        ]
+      },
+      {
+        "name": "deleteLighthouseAgent",
+        "_info": "DELETE one agent. Fires per-row via deleteEndPoint when the user removes a row in the grid.",
+        "url": "<% 'lighthouseAgents/' + agentWID.value %>",
+        "baseUrlType": "workday-app",
+        "authType": "sso",
+        "exclude": "<% empty agentWID.value %>",
+        "httpMethod": "DELETE",
+        "failOnStatusCodes": [
+          { "code": "400" },
+          { "code": "403" },
+          { "code": "408" },
+          { "code": "500" }
+        ]
+      }
+    ]
+  },
+  "script": "<%
+    var fnResetGridSortOrder = function(gridRows) {
+      var rowCount = 1;
+      for (var row : gridRows) {
+        row.childrenMap.sortOrder.childrenMap.sortOrder.value = rowCount;
+        rowCount = rowCount + 1;
+      };
+    };
+  %>",
+  "presentation": {
+    "pageType": "EDIT",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Maintain Lighthouse Agents"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "button",
+          "id": "backToAdminBtn",
+          "label": "⤺ Back to Admin Home",
+          "action": "LINK",
+          "taskReference": {
+            "type": "taskReference",
+            "taskId": "S_01_Admin"
+          }
+        },
+        {
+          "type": "richText",
+          "enabled": false,
+          "id": "intro",
+          "value": "<p>Add, edit, and remove Lighthouse agents below. Click Save to persist all changes.</p>"
+        },
+        {
+          "type": "grid",
+          "id": "agentsGrid",
+          "label": "Agents",
+          "rows": "<% !empty lighthouseAgents.data ? lighthouseAgents.data.sort(sort => { sort.sortOrder }) : [1] %>",
+          "rowVariableName": "row",
+          "indexVariableName": "rowIndex",
+          "doNotAdd": false,
+          "doNotRemove": false,
+          "showRowMover": true,
+          "deleteEndPoint": "deleteLighthouseAgent",
+          "onRowAdd": "<% fnResetGridSortOrder(agentsGrid.rows); %>",
+          "onRowRemove": "<% fnResetGridSortOrder(agentsGrid.rows); %>",
+          "columns": [
+            {
+              "type": "column",
+              "columnId": "agentName",
+              "label": "Agent Name",
+              "cellTemplate": {
+                "type": "text",
+                "id": "agentName",
+                "required": true,
+                "value": "<% row.agentName ?? '' %>"
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "agentType",
+              "label": "Agent Type",
+              "cellTemplate": {
+                "type": "text",
+                "id": "agentType",
+                "value": "<% row.agentType ?? '' %>"
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "agentDescription",
+              "label": "Description",
+              "cellTemplate": {
+                "type": "text",
+                "id": "agentDescription",
+                "value": "<% row.agentDescription ?? '' %>"
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "isActive",
+              "label": "Active",
+              "cellTemplate": {
+                "type": "checkBox",
+                "id": "isActive",
+                "value": "<% (empty row.workdayID && empty row.isActive) ? true : row.isActive %>"
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "sortOrder",
+              "label": "Sort Order",
+              "cellTemplate": {
+                "type": "fieldSet",
+                "id": "sortOrderFs",
+                "children": [
+                  {
+                    "type": "number",
+                    "id": "sortOrder",
+                    "fractionDigits": 0,
+                    "value": "<% !empty lighthouseAgents.data ? row.sortOrder : (rowIndex + 1) %>"
+                  },
+                  {
+                    "type": "hidden",
+                    "id": "agentWID",
+                    "value": "<% row.workdayID ?? '' %>"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  }
+}

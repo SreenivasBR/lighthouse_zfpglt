@@ -1,0 +1,4 @@
+{
+  "id": "myDirectReports",
+  "query": "SELECT worker, jobTitle, workdayID, company, costCenter FROM myDirectReports WHERE workerIsContingentWorker = FALSE ORDER BY worker"
+}

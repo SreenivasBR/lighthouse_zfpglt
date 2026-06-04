@@ -1,0 +1,23 @@
+{
+  "id": "A_03_wellbeingConfigCard",
+  "header": {
+    "title": "Wellbeing Agents",
+    "subtitle": "Configure the Time-Off, Workload, and Tenure / Change agents.",
+    "icon": "wd-accent-time-off",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "Configure",
+        "taskReference": {
+          "taskId": "A_03_ManagerConfig"
+        }
+      }
+    ]
+  }
+}

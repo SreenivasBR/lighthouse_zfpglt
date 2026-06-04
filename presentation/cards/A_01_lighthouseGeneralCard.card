@@ -1,0 +1,24 @@
+{
+  "id": "A_01_lighthouseGeneralCard",
+  "header": {
+    "title": "Lighthouse",
+    "subtitle": "Guide your team toward clarity."
+  },
+  "body": {
+    "type": "imageCard",
+    "endPoint": {
+      "name": "lighthouseGeneralImage",
+      "baseUrlType": "lighthouseImages",
+      "url": "lighthouse_general.png",
+      "authType": "noAuth"
+    }
+  },
+  "footer": [
+    {
+      "label": "Initiate",
+      "taskReference": {
+        "taskId": "B_00_Dashboard"
+      }
+    }
+  ]
+}

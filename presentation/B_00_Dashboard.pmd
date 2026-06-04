@@ -1,0 +1,206 @@
+{
+  "id": "B_00_Dashboard",
+  "include": [
+    "lighthouseData.script"
+  ],
+  "endPoints": [
+    {
+      "name": "myDirectReports",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "myDirectReports"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - The current user's direct reports (returns rows only if they have any, i.e. are a manager)"
+    },
+    {
+      "name": "employeeSignals",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "employeeSignals"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - Agent-written signal records (lens, risk, top driver) from the EmployeeSignal BO, joined to workers by worker WID"
+    }
+  ],
+  "onLoad": "<% pageVariables.signalMap = {:}; (employeeSignals.data ?? []).forEach(s => { if (!empty s.worker && !empty s.worker.id) { pageVariables.signalMap[s.worker.id] = s; } }); pageVariables.workers = (myDirectReports.data ?? []).map(w => { var sig = !empty w.worker && !empty w.worker.id ? pageVariables.signalMap[w.worker.id] : null; w.lens = !empty sig && !empty sig.lens ? sig.lens : 'N/A'; w.riskLevel = !empty sig && !empty sig.riskLevel ? sig.riskLevel : 'N/A'; w.topDriver = !empty sig && !empty sig.topDriver ? sig.topDriver : 'N/A'; w.lastRunDateTime = !empty sig ? sig.lastRunDateTime : null; return w; }); true; %>",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "label": "Lighthouse"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "tagline",
+          "value": "<h2 style='text-align:left;'>See the rocks before your team hits them.</h2><p>Lighthouse sweeps your team for the early signals of burnout and flight risk, then guides you to step in. Run the Beam to begin.</p>"
+        },
+        {
+          "type": "button",
+          "id": "runBeamBtn",
+          "label": "Run the Beam",
+          "action": "PRIMARY",
+          "taskReference": {
+            "type": "taskReference",
+            "taskId": "B_01_ScanSetup"
+          }
+        },
+        {
+          "type": "grid",
+          "id": "teamGrid",
+          "label": "Team",
+          "rows": "<% pageVariables.workers ?? [] %>",
+          "rowVariableName": "row",
+          "enabled": false,
+          "doNotAdd": true,
+          "doNotRemove": true,
+          "doNotRemoveRow": true,
+          "columns": [
+            {
+              "type": "column",
+              "columnId": "nameCol",
+              "label": "Team Member",
+              "cellTemplate": {
+                "type": "text",
+                "id": "nameText",
+                "value": "<% !empty row.worker ? (row.worker.descriptor ?? '') : '' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "roleCol",
+              "label": "Role",
+              "cellTemplate": {
+                "type": "text",
+                "id": "roleText",
+                "value": "<% row.jobTitle ?? 'Not Available' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "deptCol",
+              "label": "Department",
+              "cellTemplate": {
+                "type": "text",
+                "id": "deptText",
+                "value": "<% !empty row.costCenter ? (row.costCenter.descriptor ?? 'Not Available') : 'Not Available' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "lensCol",
+              "label": "Lens",
+              "cellTemplate": {
+                "type": "text",
+                "id": "lensText",
+                "value": "<% row.lens ?? 'N/A' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "riskCol",
+              "label": "Risk",
+              "cellTemplate": {
+                "type": "richText",
+                "id": "riskText",
+                "value": "<% !empty row.riskLevel && row.riskLevel != 'N/A' ? '<span style=\\'color:' + lighthouseData.riskColor(row.riskLevel) + ';\\'><b>' + row.riskLevel + '</b></span>' : 'N/A' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "driverCol",
+              "label": "Top Driver",
+              "cellTemplate": {
+                "type": "text",
+                "id": "driverText",
+                "value": "<% row.topDriver ?? 'N/A' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "lastRunCol",
+              "label": "Last Run",
+              "cellTemplate": {
+                "type": "text",
+                "id": "lastRunText",
+                "value": "<% !empty row.lastRunDateTime ? row.lastRunDateTime.split('T')[0] : 'N/A' %>",
+                "enabled": false
+              }
+            },
+            {
+              "type": "column",
+              "columnId": "openCol",
+              "label": "",
+              "cellTemplate": {
+                "type": "button",
+                "id": "openBtn",
+                "label": "Open",
+                "action": "LINK",
+                "taskReference": {
+                  "type": "taskReference",
+                  "taskId": "B_03_PersonDetail",
+                  "parameterBindings": {
+                    "personId": "<% !empty row.worker ? (row.worker.id ?? '') : '' %>"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

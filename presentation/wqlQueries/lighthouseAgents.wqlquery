@@ -1,0 +1,4 @@
+{
+  "id": "lighthouseAgents",
+  "query": "SELECT workdayID, agentName, agentType, agentDescription, isActive, sortOrder FROM lighthouse_zfpglt_lighthouseAgents ORDER BY sortOrder, agentName"
+}

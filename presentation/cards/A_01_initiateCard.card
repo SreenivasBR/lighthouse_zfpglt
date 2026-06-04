@@ -1,0 +1,19 @@
+{
+  "id": "A_01_initiateCard",
+  "header": {
+    "title": "Initiate",
+    "subtitle": "Open Lighthouse and sweep your team for early signals.",
+    "icon": "wd-accent-person-search"
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "Open",
+        "taskReference": {
+          "taskId": "B_00_Dashboard"
+        }
+      }
+    ]
+  }
+}

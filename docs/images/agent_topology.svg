@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0F1E3D"/>
+    </marker>
+    <marker id="aT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2BB3A3"/>
+    </marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E6B53D"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="32" font-size="18" font-weight="700" fill="#0F1E3D">Lighthouse — Agent Topology</text>
+  <text x="20" y="52" font-size="11" fill="#5A6478">4 agents · 12 skills · 1 synthesiser is the sole BO writer</text>
+
+  <!-- Master agent center -->
+  <rect x="380" y="270" width="240" height="90" rx="12" fill="#0F1E3D"/>
+  <text x="500" y="298" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">master-agent</text>
+  <text x="500" y="318" text-anchor="middle" fill="#C7D2E4" font-size="11">orchestrator · headless</text>
+  <text x="500" y="335" text-anchor="middle" fill="#C7D2E4" font-size="11">invoked by TriggerTimeOffAnalysis BP</text>
+  <text x="500" y="352" text-anchor="middle" fill="#E6B53D" font-size="11">model: claude-opus-4-6</text>
+
+  <!-- Six evaluator skills around master (teal) -->
+  <g>
+    <rect x="40"  y="130" width="180" height="56" rx="8" fill="#2BB3A3"/>
+    <text x="130" y="152" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">timeoff-analysis</text>
+    <text x="130" y="170" text-anchor="middle" fill="#EAFBF7" font-size="10">TIME_OFF · evaluator</text>
+
+    <rect x="240" y="130" width="180" height="56" rx="8" fill="#2BB3A3"/>
+    <text x="330" y="152" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">workload-analysis</text>
+    <text x="330" y="170" text-anchor="middle" fill="#EAFBF7" font-size="10">WORKLOAD · evaluator</text>
+
+    <rect x="440" y="130" width="180" height="56" rx="8" fill="#2BB3A3"/>
+    <text x="530" y="152" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">tenure-analysis</text>
+    <text x="530" y="170" text-anchor="middle" fill="#EAFBF7" font-size="10">TENURE · evaluator</text>
+
+    <rect x="640" y="130" width="180" height="56" rx="8" fill="#2BB3A3"/>
+    <text x="730" y="152" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">recognition-analysis</text>
+    <text x="730" y="170" text-anchor="middle" fill="#EAFBF7" font-size="10">RECOGNITION · evaluator</text>
+
+    <rect x="180" y="200" width="180" height="56" rx="8" fill="#2BB3A3"/>
+    <text x="270" y="222" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">skillgap-analysis</text>
+    <text x="270" y="240" text-anchor="middle" fill="#EAFBF7" font-size="10">SKILL_GAP · evaluator</text>
+
+    <rect x="640" y="200" width="180" height="56" rx="8" fill="#2BB3A3"/>
+    <text x="730" y="222" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">compensation-analysis</text>
+    <text x="730" y="240" text-anchor="middle" fill="#EAFBF7" font-size="10">COMPENSATION · evaluator</text>
+  </g>
+
+  <!-- Arrows: master → evaluators (dispatch) -->
+  <path d="M420,270 C 280,240 200,200 130,186" fill="none" stroke="#0F1E3D" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M450,270 C 380,230 330,210 330,186" fill="none" stroke="#0F1E3D" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M490,270 C 510,230 520,210 530,186" fill="none" stroke="#0F1E3D" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M560,270 C 660,230 700,210 730,186" fill="none" stroke="#0F1E3D" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M420,290 C 350,280 300,260 270,256" fill="none" stroke="#0F1E3D" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M600,290 C 660,280 700,260 730,256" fill="none" stroke="#0F1E3D" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <!-- Verdict (gold) -->
+  <rect x="380" y="430" width="240" height="80" rx="12" fill="#E6B53D"/>
+  <text x="500" y="458" text-anchor="middle" fill="#0F1E3D" font-size="16" font-weight="700">verdict-analysis</text>
+  <text x="500" y="478" text-anchor="middle" fill="#0F1E3D" font-size="11">synthesiser · sole BO writer</text>
+  <text x="500" y="495" text-anchor="middle" fill="#0F1E3D" font-size="11">fires Workday Business Processes</text>
+
+  <!-- Arrow master → verdict -->
+  <path d="M500,360 L500,430" fill="none" stroke="#E6B53D" stroke-width="2.2" marker-end="url(#aG)"/>
+  <text x="510" y="400" fill="#5A6478" font-size="11">runs LAST per worker</text>
+
+  <!-- BO box -->
+  <rect x="380" y="560" width="240" height="60" rx="10" fill="#FDF6E3" stroke="#E6B53D" stroke-width="2"/>
+  <text x="500" y="585" text-anchor="middle" font-weight="700" font-size="14" fill="#0F1E3D">EmployeeSignal BO</text>
+  <text x="500" y="604" text-anchor="middle" font-size="11" fill="#5A6478">single atomic patch · all dim scores</text>
+
+  <path d="M500,510 L500,560" fill="none" stroke="#2BB3A3" stroke-width="2.2" marker-end="url(#aT)"/>
+
+  <!-- Chat agents (right side) -->
+  <text x="860" y="115" font-size="12" font-weight="700" fill="#0F1E3D">Chat-facing agents</text>
+
+  <rect x="820" y="130" width="170" height="60" rx="8" fill="#0F1E3D"/>
+  <text x="905" y="152" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">lighthouse-admin</text>
+  <text x="905" y="170" text-anchor="middle" fill="#C7D2E4" font-size="10">manage-config · trigger-sweep</text>
+  <text x="905" y="184" text-anchor="middle" fill="#C7D2E4" font-size="10">log-coach-action</text>
+
+  <rect x="820" y="220" width="170" height="60" rx="8" fill="#0F1E3D"/>
+  <text x="905" y="242" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">compensation-admin</text>
+  <text x="905" y="260" text-anchor="middle" fill="#C7D2E4" font-size="10">comp-admin skill</text>
+  <text x="905" y="274" text-anchor="middle" fill="#C7D2E4" font-size="10">CompChangeRequest CRUD</text>
+
+  <rect x="820" y="310" width="170" height="60" rx="8" fill="#0F1E3D"/>
+  <text x="905" y="332" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">skill-gap-analyser</text>
+  <text x="905" y="350" text-anchor="middle" fill="#C7D2E4" font-size="10">ad-hoc skill exploration</text>
+  <text x="905" y="364" text-anchor="middle" fill="#C7D2E4" font-size="10">outside sweep context</text>
+
+  <!-- Footnote -->
+  <text x="20" y="615" font-size="11" fill="#5A6478">Evaluators are pure: they return (score, note) per dimension. Only verdict-analysis writes BO + fires BPs.</text>
+</svg>

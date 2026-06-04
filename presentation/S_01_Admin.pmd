@@ -1,0 +1,46 @@
+{
+  "id": "S_01_Admin",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Admin"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "adminIntro",
+          "value": "<h2 style='text-align:left;'>Lighthouse administration</h2><p>Manage the agents and configuration that power your sweeps.</p>"
+        },
+        {
+          "type": "cardContainer",
+          "id": "adminCards",
+          "cards": [
+            {
+              "type": "card",
+              "cardId": "A_05_maintainAgentsCard"
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "ManageLighthouseAgents"
+  ]
+}

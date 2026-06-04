@@ -1,0 +1,93 @@
+---
+name: timeoff-analysis
+description: >
+  Time-off wellbeing evaluator for the Lighthouse `master-agent`. Given one worker, evaluates
+  their approved time-off over the last 6 months and RETURNS a time-off score (1/2/3) and a
+  manager-facing note. This skill is a pure evaluator — it does NOT write the EmployeeSignal
+  record and does NOT trigger any business process. The verdict-analysis skill consolidates all
+  returns and performs the single write + any business-process actions at the end.
+metadata:
+  tags:
+    - time-off
+    - leave
+    - wellbeing
+    - lighthouse-sweep
+allowed-tools:
+  - find_staffing_workers
+  - find_worker_time_off_details
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: find_worker_time_off_details
+    wid: "8aeaedfc4f3a10001cd749cf643f0000"
+---
+
+# Time-Off Analysis Skill (Lighthouse `master-agent`)
+
+A **headless, per-worker evaluator** the master agent runs during a team sweep. The master
+supplies **one worker** (WID + name). You evaluate the worker's time-off and **return a report**.
+
+## What this skill IS and IS NOT
+- ✅ It **reads** time-off data and **returns** `{ score, note }` for the time-off dimension.
+- ❌ It does **NOT** write the EmployeeSignal record (the `verdict-analysis` skill is the sole writer).
+- ❌ It does **NOT** request time off or fire any business process (verdict-analysis fires
+  the necessary business processes at the end, based on the consolidated scores).
+
+## Execution rules
+- Headless — no human present. Never ask a question, never seek confirmation, never produce a
+  long conversational report. Evaluate and return.
+- Return ONLY the time-off report object described in the Output section. Do not touch any other
+  dimension (workload, comp, tenure, recognition, skill-gap, risk, lens).
+
+---
+
+### STEP 1 — Resolve the worker
+- Use the supplied worker WID + name directly. Do **not** call a `me` lookup.
+- Optionally call `find_staffing_workers` with the WID only if you need scheduled daily hours
+  to convert hours→days.
+
+### STEP 2 — Pull time-off entries
+- Call `find_worker_time_off_details` for the worker's WID.
+- Keep the returned list (each entry has a date, type, hours/days, status).
+
+### STEP 3 — Compute the 6-month cutoff (simple arithmetic)
+- Cutoff = **today minus 6 months**. Example: today 2026-06-04 → cutoff **2025-12-04**.
+- Entries on/after the cutoff count; entries before it do not. Write the cutoff date down.
+
+### STEP 4 — Count approved days in the window (one entry at a time)
+- Start `daysTaken = 0`.
+- For each entry:
+  - Skip if status is not approved (skip denied/withdrawn; "Submitted"/"Approved" count).
+  - Skip if its date is before the cutoff (STEP 3).
+  - Otherwise add its **days** to `daysTaken`. If the entry is in **hours**, convert at
+    **8 hours = 1 day** (8h = 1 day, 16h = 2 days).
+- Worked example: 8h on 2026-03-05, 8h on 2026-03-06, 8h on 2026-03-07, all approved & after cutoff → `daysTaken = 3`.
+- State the final `daysTaken`.
+
+### STEP 5 — Decide score + note (apply EXACTLY this table)
+| If | `score` (integer) | `note` |
+|---|---|---|
+| `daysTaken < 6` | `1` | `ALERT - Time off required. Worker has taken {daysTaken} day(s) in the last 6 months, below the 6-day threshold.` |
+| `daysTaken == 6` | `2` | `WATCH - Worker has taken exactly 6 days in the last 6 months. Monitor for the next period.` |
+| `daysTaken > 6` | `3` | `ALL CLEAR - Worker has taken {daysTaken} days in the last 6 months, at or above a healthy level.` |
+
+Substitute the real number for `{daysTaken}`. (Convention: 1 = strongest signal / worst, 3 = healthy.)
+
+### STEP 6 — Return the report (do NOT write anything)
+Return this object to the master agent:
+```
+{
+  "dimension": "TIME_OFF",
+  "score": <1 | 2 | 3>,
+  "note": "<the note from STEP 5>",
+  "daysTaken": <number>,
+  "actionHint": "<REQUEST_TIME_OFF if score == 1, else NONE>"
+}
+```
+- `actionHint` tells `verdict-analysis` whether a time-off request should be raised for this
+  worker. verdict-analysis decides and fires it — this skill does not.
+
+## Error handling
+- If `find_worker_time_off_details` fails, return:
+  `{ "dimension": "TIME_OFF", "score": 2, "note": "WATCH - Could not retrieve time-off history; manual review needed.", "daysTaken": null, "actionHint": "NONE" }`.
+- Never write the BO. Never fire a business process. Only read and return.

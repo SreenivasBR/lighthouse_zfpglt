@@ -1,0 +1,58 @@
+{
+  "id": "A_04_Reporting",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Reporting"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "reportingIntro",
+          "value": "<h2 style='text-align:left;'>Agent run results</h2><p>Review the output of each Lighthouse sweep — risk levels over time, which agents flagged whom, and how convergence verdicts trended across reporting periods. Choose a view below.</p>"
+        },
+        {
+          "type": "cardContainer",
+          "id": "reportingCards",
+          "cards": [
+            {
+              "type": "card",
+              "cardId": "A_04_directReportsReportCard"
+            },
+            {
+              "type": "card",
+              "cardId": "A_04_womenInTechReportCard"
+            },
+            {
+              "type": "card",
+              "cardId": "A_04_underrepresentedReportCard"
+            },
+            {
+              "type": "card",
+              "cardId": "A_04_orgWideReportCard"
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

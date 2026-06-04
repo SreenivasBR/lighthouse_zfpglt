@@ -1,0 +1,231 @@
+{
+  "id": "B_03_PersonDetail",
+  "include": ["lighthouseData.script"],
+  "endPoints": [
+    {
+      "name": "myDirectReports",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "myDirectReports"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - The current user's direct reports; the dossier worker is matched from this list by personId"
+    },
+    {
+      "name": "employeeSignals",
+      "baseUrlType": "workday-wql",
+      "url": "data",
+      "authType": "sso",
+      "wqlQuery": {
+        "queryId": "employeeSignals"
+      },
+      "failOnStatusCodes": [
+        {
+          "code": "400"
+        },
+        {
+          "code": "403"
+        },
+        {
+          "code": "408"
+        },
+        {
+          "code": "500"
+        }
+      ],
+      "_info": "Endpoint - Agent-written signal records (scores, notes, lens, risk, top driver) from the EmployeeSignal BO, joined to the dossier worker by worker WID"
+    }
+  ],
+  "onLoad": "<% pageVariables.signalMap = {:}; (employeeSignals.data ?? []).forEach(s => { if (!empty s.worker && !empty s.worker.id) { pageVariables.signalMap[s.worker.id] = s; } }); var workerMap = {:}; (myDirectReports.data ?? []).forEach(w => { if (!empty w.worker && !empty w.worker.id) { workerMap[w.worker.id] = w; } }); pageVariables.person = !empty workerMap[queryParams.personId] ? workerMap[queryParams.personId] : null; if (!empty pageVariables.person) { var sig = pageVariables.signalMap[queryParams.personId]; if (!empty sig) { pageVariables.person.lens = sig.lens; pageVariables.person.riskLevel = sig.riskLevel; pageVariables.person.topDriver = sig.topDriver; pageVariables.person.timeOffNote = sig.timeOffNote; pageVariables.person.workloadNote = sig.workloadNote; pageVariables.person.tenureNote = sig.tenureNote; pageVariables.person.recognitionNote = sig.recognitionNote; pageVariables.person.skillGapNote = sig.skillGapNote; pageVariables.person.compNote = sig.compNote; pageVariables.person.timeOffScore = sig.timeOffScore; pageVariables.person.workloadScore = sig.workloadScore; pageVariables.person.tenureScore = sig.tenureScore; pageVariables.person.recognitionScore = sig.recognitionScore; pageVariables.person.compScore = sig.compScore; pageVariables.person.skillGapScore = sig.skillGapScore; pageVariables.person.skillGapCourses = sig.skillGapCourses; } } pageVariables.drivers = lighthouseData.getDrivers(pageVariables.person); pageVariables.courses = lighthouseData.getCourses(pageVariables.person); true; %>",
+  "presentation": {
+    "pageType": "view",
+    "title": {
+      "type": "title",
+      "label": "<% !empty pageVariables.person && !empty pageVariables.person.worker ? (pageVariables.person.worker.descriptor ?? 'Worker') + ' — Dossier' : 'Dossier' %>"
+    },
+    "tabs": [
+      {
+        "type": "section",
+        "label": "Signals",
+        "children": [
+          {
+            "type": "fieldSet",
+            "id": "signalsFs",
+            "title": "What each agent saw",
+            "horizontal": false,
+            "children": [
+              {
+                "type": "richText",
+                "id": "timeOffDetail",
+                "value": "<% '<p><b>Time-Off Agent</b><br/>' + (pageVariables.person.timeOffNote ?? 'Not Available') + '</p>' %>"
+              },
+              {
+                "type": "richText",
+                "id": "workloadDetail",
+                "value": "<% '<p><b>Workload Agent</b><br/>' + (pageVariables.person.workloadNote ?? 'Not Available') + '</p>' %>"
+              },
+              {
+                "type": "richText",
+                "id": "tenureDetail",
+                "value": "<% '<p><b>Tenure / Change Agent</b><br/>' + (pageVariables.person.tenureNote ?? 'Not Available') + '</p>' %>"
+              },
+              {
+                "type": "richText",
+                "id": "recognitionDetail",
+                "value": "<% '<p><b>Recognition Agent</b><br/>' + (pageVariables.person.recognitionNote ?? 'Not Available') + '</p>' %>"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "label": "Drivers",
+        "children": [
+          {
+            "type": "fieldSet",
+            "id": "driversFs",
+            "title": "Ranked drivers of risk",
+            "horizontal": false,
+            "children": [
+              {
+                "type": "grid",
+                "id": "driversGrid",
+                "label": "Driver Contribution",
+                "rows": "<% pageVariables.drivers ?? [] %>",
+                "rowVariableName": "row",
+                "enabled": false,
+                "doNotAdd": true,
+                "doNotRemove": true,
+                "doNotRemoveRow": true,
+                "columns": [
+                  {
+                    "type": "column",
+                    "columnId": "driverNameCol",
+                    "label": "Driver",
+                    "cellTemplate": {
+                      "type": "text",
+                      "id": "driverNameText",
+                      "value": "<% row.driver ?? 'Not Available' %>",
+                      "enabled": false
+                    }
+                  },
+                  {
+                    "type": "column",
+                    "columnId": "driverPctCol",
+                    "label": "Contribution %",
+                    "cellTemplate": {
+                      "type": "text",
+                      "id": "driverPctText",
+                      "value": "<% row.pctLabel ?? 'Not Available' %>",
+                      "enabled": false
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "label": "Growth",
+        "children": [
+          {
+            "type": "fieldSet",
+            "id": "growthFs",
+            "title": "Skill-Gap Agent — market readiness",
+            "horizontal": false,
+            "children": [
+              {
+                "type": "richText",
+                "id": "skillGapDetail",
+                "value": "<% !empty pageVariables.person ? '<p>' + (pageVariables.person.skillGapNote ?? 'Not Available') + '</p>' : '<p>No data.</p>' %>"
+              },
+              {
+                "type": "grid",
+                "id": "coursesGrid",
+                "label": "Proposed Bootcamps & Courses",
+                "rows": "<% pageVariables.courses ?? [] %>",
+                "rowVariableName": "courseRow",
+                "enabled": false,
+                "doNotAdd": true,
+                "doNotRemove": true,
+                "doNotRemoveRow": true,
+                "columns": [
+                  {
+                    "type": "column",
+                    "columnId": "courseTitleCol",
+                    "label": "Course",
+                    "cellTemplate": {
+                      "type": "text",
+                      "id": "courseTitleText",
+                      "value": "<% courseRow.title ?? 'Not Available' %>",
+                      "enabled": false
+                    }
+                  },
+                  {
+                    "type": "column",
+                    "columnId": "courseDetailCol",
+                    "label": "Provider · Duration",
+                    "cellTemplate": {
+                      "type": "text",
+                      "id": "courseDetailText",
+                      "value": "<% courseRow.detail ?? 'Not Available' %>",
+                      "enabled": false
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "verdict",
+          "value": "<% !empty pageVariables.person ? '<h2>' + (!empty pageVariables.person.worker ? (pageVariables.person.worker.descriptor ?? 'Worker') : 'Worker') + (!empty pageVariables.person.riskLevel ? ' — <span style=\\'color:' + lighthouseData.riskColor(pageVariables.person.riskLevel) + ';\\'>' + pageVariables.person.riskLevel + '</span>' : '') + '</h2><p>Lens: ' + (pageVariables.person.lens ?? 'Not Available') + ' · Top driver: ' + (pageVariables.person.topDriver ?? 'Not Available') + '</p><p><i>A signal to check in — not a diagnosis.</i></p>' : '<p>No data.</p>' %>"
+        },
+        {
+          "type": "richText",
+          "id": "suggestedPlayText",
+          "value": "<% '<p><b>Suggested play:</b> ' + lighthouseData.suggestedPlay(pageVariables.person) + '</p>' %>"
+        },
+        {
+          "type": "button",
+          "id": "coachBtn",
+          "label": "Take action",
+          "action": "PRIMARY",
+          "taskReference": {
+            "type": "taskReference",
+            "taskId": "B_04_CoachAction",
+            "parameterBindings": {
+              "personId": "<% !empty pageVariables.person && !empty pageVariables.person.worker ? (pageVariables.person.worker.id ?? '') : '' %>"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "securityDomains": ["SecureLighthousePages"]
+}

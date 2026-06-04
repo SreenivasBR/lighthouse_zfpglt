@@ -1,0 +1,23 @@
+{
+  "id": "A_04_orgWideReportCard",
+  "header": {
+    "title": "Organization-Wide",
+    "subtitle": "Risk and engagement trends across the entire organization.",
+    "icon": "wd-accent-globe",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "View report",
+        "taskReference": {
+          "taskId": "A_04_Reporting"
+        }
+      }
+    ]
+  }
+}

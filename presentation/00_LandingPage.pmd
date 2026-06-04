@@ -1,0 +1,70 @@
+{
+  "id": "00_LandingPage",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Welcome to Lighthouse"
+    },
+    "body": {
+      "type": "hub",
+      "label": "What would you like to do?",
+      "initialTask": {
+        "taskId": "A_01_Initiate",
+        "parameters": {
+          "pageTitle": "Initiate"
+        }
+      },
+      "navigationTasks": [
+        {
+          "type": "item",
+          "label": "Initiate",
+          "task": {
+            "taskId": "A_01_Initiate",
+            "parameters": {
+              "pageTitle": "Initiate"
+            }
+          },
+          "icon": "wd-icon-search"
+        },
+        {
+          "type": "item",
+          "label": "Manager Configuration",
+          "task": {
+            "taskId": "A_03_ManagerConfig",
+            "parameters": {
+              "pageTitle": "Manager Configuration"
+            }
+          },
+          "icon": "wd-icon-gear"
+        },
+        {
+          "type": "item",
+          "label": "Reporting",
+          "task": {
+            "taskId": "A_04_Reporting",
+            "parameters": {
+              "pageTitle": "Reporting"
+            }
+          },
+          "icon": "wd-icon-chart"
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

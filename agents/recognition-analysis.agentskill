@@ -1,0 +1,76 @@
+---
+name: recognition-analysis
+description: >
+  Recognition evaluator for the Lighthouse `master-agent`. Given one worker, assesses recognition
+  given and received (a drop is an early disengagement signal) and RETURNS a recognition score
+  (1/2/3) and a manager-facing note. Pure evaluator — does NOT write the EmployeeSignal record
+  and does NOT trigger any business process. verdict-analysis performs the single write and, when
+  warranted, appreciates the worker on the manager's behalf at the end.
+metadata:
+  tags:
+    - recognition
+    - engagement
+    - lighthouse-sweep
+allowed-tools:
+  - find_staffing_workers
+  - find_worker_anytime_feedback_received
+  - view_performanceManagement_workers_anytimeFeedbackEntriesv2
+tool-wids:
+  - name: find_staffing_workers
+    wid: "30aeb92af72e100063e2955a0eff0000"
+  - name: find_worker_anytime_feedback_received
+    wid: "b9aceb430909100019e7724376310000"
+  - name: view_performanceManagement_workers_anytimeFeedbackEntriesv2
+    wid: "a6ab9069588610002b5247823bd0000d"
+---
+
+# Recognition Analysis Skill (Lighthouse `master-agent`)
+
+A **headless, per-worker evaluator**. The master supplies **one worker** (WID + name). You assess
+recognition activity and **return a report**. No BO write, no business process.
+
+## What this skill IS and IS NOT
+- ✅ Reads recognition/feedback data and **returns** `{ score, note }`.
+- ❌ Does **NOT** write the EmployeeSignal record (verdict-analysis is the sole writer).
+- ❌ Does **NOT** appreciate the worker or fire any business process — verdict-analysis does that
+  at the end (acting on the manager's behalf) when the signal warrants it.
+
+## Execution rules
+- Headless — never ask, never confirm, never produce a long report. Evaluate and return.
+- Touch only the recognition dimension.
+
+---
+
+### STEP 1 — Resolve the worker
+- Use the supplied WID + name. No `me` lookup. Call `find_staffing_workers` for context.
+
+### STEP 2 — Gather recognition facts
+- Retrieve recognition / feedback given and received over a recent window (default: last 90 days).
+- Look for a drop versus the prior period (early disengagement signal).
+
+### STEP 3 — Evaluate & score
+| If | `score` | `note` |
+|---|---|---|
+| little/no recognition received, or a sharp drop (e.g. 0 in 90 days) | `1` | `ALERT - Recognition has dropped to near zero. {detail}.` |
+| reduced recognition (e.g. notable decline vs prior period) | `2` | `WATCH - Recognition is declining. {detail}.` |
+| healthy recognition activity | `3` | `ALL CLEAR - Recognition activity looks healthy.` |
+
+Thresholds confirmed: 0 feedback received in the last 90 days = score 1; feedback received but ≥ 50% drop vs prior 90-day period = score 2; feedback received with no significant drop (< 50% drop) = score 3.
+{detail} must contain: count of feedback received in the current 90-day window, count in the prior 90-day window, percentage change, and whether any feedback was given (as a secondary engagement signal).
+Convention: 1 = strongest signal / worst, 3 = healthy.
+
+### STEP 4 — Return the report (do NOT write anything)
+```
+{
+  "dimension": "RECOGNITION",
+  "score": <1 | 2 | 3>,
+  "note": "<note from STEP 3>",
+  "actionHint": "<APPRECIATE_WORKER if score == 1, else NONE>"
+}
+```
+- `actionHint` tells verdict-analysis whether to appreciate the worker (on the manager's behalf).
+
+## Error handling
+- If recognition data can't be retrieved, return:
+  `{ "dimension": "RECOGNITION", "score": 2, "note": "WATCH - Could not retrieve recognition data; manual review needed.", "actionHint": "NONE" }`.
+- Never write the BO. Never fire a business process. Read and return only.

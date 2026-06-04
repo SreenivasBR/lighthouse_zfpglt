@@ -1,0 +1,4 @@
+{
+  "id": "myOrganization",
+  "query": " SELECT worker, jobTitle, workdayID, company, costCenter FROM indexedAllWorkers (dataSourceFilter = indexedAllWorkersFilter) ORDER BY worker"
+}

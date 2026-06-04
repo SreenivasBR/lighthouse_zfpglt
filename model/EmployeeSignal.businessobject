@@ -1,0 +1,239 @@
+{
+  "id": 1,
+  "name": "EmployeeSignal",
+  "label": "Employee Signal",
+  "defaultSecurityDomains": [
+    "SecureLighthousePages"
+  ],
+  "defaultCollection": {
+    "name": "employeeSignals",
+    "label": "Employee Signals",
+    "description": "One per worker per scan. Holds the abstracted convergence signals each Lighthouse agent emits, plus the synthesized risk score and lens."
+  },
+  "fields": [
+    {
+      "id": 1,
+      "name": "worker",
+      "type": "SINGLE_INSTANCE",
+      "target": "WORKER",
+      "label": "Worker",
+      "secureByTarget": false,
+      "useForDisplay": false,
+      "isPurgeable": true,
+      "enableReportingFromTarget": false
+    },
+    {
+      "id": 2,
+      "name": "lens",
+      "type": "TEXT",
+      "label": "Lens",
+      "description": "BURNOUT or ATTRITION",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 3,
+      "name": "timeOffScore",
+      "type": "DECIMAL",
+      "label": "Time-Off Signal Score",
+      "description": "Time-off agent: 0 = healthy, 1 = strong signal",
+      "decimals": 2,
+      "isPurgeable": true
+    },
+    {
+      "id": 4,
+      "name": "timeOffNote",
+      "type": "TEXT",
+      "label": "Time-Off Signal Note",
+      "description": "Abstracted, manager-facing phrasing of the time-off signal",
+      "isPurgeable": true
+    },
+    {
+      "id": 5,
+      "name": "workloadScore",
+      "type": "DECIMAL",
+      "label": "Workload Signal Score",
+      "decimals": 2,
+      "isPurgeable": true
+    },
+    {
+      "id": 6,
+      "name": "workloadNote",
+      "type": "TEXT",
+      "label": "Workload Signal Note",
+      "isPurgeable": true
+    },
+    {
+      "id": 7,
+      "name": "tenureScore",
+      "type": "DECIMAL",
+      "label": "Tenure Change Signal Score",
+      "decimals": 2,
+      "isPurgeable": true
+    },
+    {
+      "id": 8,
+      "name": "tenureNote",
+      "type": "TEXT",
+      "label": "Tenure Change Signal Note",
+      "isPurgeable": true
+    },
+    {
+      "id": 9,
+      "name": "recognitionScore",
+      "type": "DECIMAL",
+      "label": "Recognition Signal Score",
+      "decimals": 2,
+      "isPurgeable": true
+    },
+    {
+      "id": 10,
+      "name": "recognitionNote",
+      "type": "TEXT",
+      "label": "Recognition Signal Note",
+      "isPurgeable": true
+    },
+    {
+      "id": 17,
+      "name": "compScore",
+      "type": "DECIMAL",
+      "label": "Compensation Signal Score",
+      "description": "Compensation agent: 0 = healthy, 1 = strong signal",
+      "decimals": 2,
+      "isPurgeable": true
+    },
+    {
+      "id": 18,
+      "name": "compNote",
+      "type": "TEXT",
+      "label": "Compensation Signal Note",
+      "description": "Abstracted, manager-facing phrasing of the compensation signal",
+      "isPurgeable": true
+    },
+    {
+      "id": 19,
+      "name": "skillGapScore",
+      "type": "DECIMAL",
+      "label": "Skill-Gap Signal Score",
+      "description": "Skill-Gap agent: 0 = market-ready, 1 = significant gap",
+      "decimals": 2,
+      "isPurgeable": true
+    },
+    {
+      "id": 20,
+      "name": "skillGapNote",
+      "type": "TEXT",
+      "label": "Skill-Gap Signal Note",
+      "description": "Abstracted, manager-facing phrasing of the skill-gap signal",
+      "isPurgeable": true
+    },
+    {
+      "id": 21,
+      "name": "skillGapCourses",
+      "type": "RICH_TEXT",
+      "label": "Skill-Gap Suggested Courses",
+      "description": "Skill-Gap agent's formatted course/bootcamp suggestions",
+      "isPurgeable": true
+    },
+    {
+      "id": 11,
+      "name": "riskScore",
+      "type": "DECIMAL",
+      "label": "Synthesized Risk Score",
+      "description": "Weighted convergence score from the synthesizer agent",
+      "decimals": 2,
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 12,
+      "name": "riskLevel",
+      "type": "TEXT",
+      "label": "Risk Level",
+      "description": "ALL_CLEAR, WATCH, or ELEVATED",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 13,
+      "name": "topDriver",
+      "type": "TEXT",
+      "label": "Top Driver",
+      "description": "The dominant converging factor, abstracted",
+      "isPurgeable": true
+    },
+    {
+      "id": 14,
+      "name": "workerName",
+      "type": "TEXT",
+      "label": "Worker Name",
+      "description": "Display name captured at scan time",
+      "useForDisplay": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 15,
+      "name": "signalReferenceId",
+      "type": "TEXT",
+      "label": "Signal Reference ID",
+      "description": "REQUIRED on create (POST) — must be a unique value per record; Workday returns A6 'Value required' if omitted. The agent sets this (e.g. SIG-<workerId>-<scanDate>) in the outbound payload.",
+      "isReferenceId": true,
+      "useForDisplay": false,
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 16,
+      "name": "createdBy",
+      "type": "SINGLE_INSTANCE",
+      "target": "WORKER",
+      "label": "Created By",
+      "secureByTarget": false,
+      "useForDisplay": false,
+      "isPurgeable": true
+    },
+    {
+      "id": 22,
+      "name": "lastRunDateTime",
+      "type": "DATE",
+      "label": "Last Run Date Time",
+      "description": "Scan timestamp. The agent posts date:now at write time — set self.data.lastRunDateTime = date:getTodaysDate() (or getCurrentDateTime()) in the outbound onSend. May later switch to the Workday-native last-functionally-updated moment instead; TBD.",
+      "precision": "SECOND",
+      "enableIndex": true,
+      "isPurgeable": true
+    },
+    {
+      "id": 23,
+      "name": "requestedAgents",
+      "type": "TEXT",
+      "label": "Requested Agents",
+      "description": "Comma-separated agent keys the manager selected on B_01_ScanSetup (e.g. TIME_OFF,COMPENSATION,SKILL_GAP). The master-agent reads this off the anchor row and runs ONLY these skills.",
+      "isPurgeable": true
+    },
+    {
+      "id": 24,
+      "name": "sweepWorkers",
+      "type": "TEXT",
+      "label": "Sweep Workers",
+      "description": "The list of workers to sweep, captured on the anchor row at sweep launch. Format: a delimited list of id|descriptor pairs, e.g. 'wid1::Beth Liu;;wid2::Maria Cardoza'. The master-agent parses this list and loops each worker. Used only on the sweep ANCHOR row (workerName = 'MASTER SWEEP'); per-worker result rows do not use it.",
+      "isPurgeable": true
+    },
+    {
+      "id": 25,
+      "name": "sweepLens",
+      "type": "TEXT",
+      "label": "Sweep Lens",
+      "description": "Risk lens selected on B_01_ScanSetup: ALL, BURNOUT, or ATTRITION. Captured on the anchor row; the master-agent passes it to each skill and to verdict-analysis.",
+      "isPurgeable": true
+    },
+    {
+      "id": 26,
+      "name": "sweepThreshold",
+      "type": "DECIMAL",
+      "label": "Sweep Convergence Threshold",
+      "description": "Convergence threshold selected on B_01_ScanSetup (default 3). Captured on the anchor row; the master-agent passes it to verdict-analysis.",
+      "decimals": 2,
+      "isPurgeable": true
+    }
+  ]
+}

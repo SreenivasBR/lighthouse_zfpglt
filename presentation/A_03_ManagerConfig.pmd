@@ -1,0 +1,54 @@
+{
+  "id": "A_03_ManagerConfig",
+  "presentation": {
+    "pageType": "VIEW",
+    "title": {
+      "type": "title",
+      "id": "title",
+      "label": "Manager Configuration"
+    },
+    "body": {
+      "type": "section",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "configIntro",
+          "value": "<h2 style='text-align:left;'>Configure your agents</h2><p>Tune how each Lighthouse agent reads your team's signals. Configuration is coming soon — these tiles are placeholders for the agents you'll set up.</p>"
+        },
+        {
+          "type": "cardContainer",
+          "id": "configCards",
+          "cards": [
+            {
+              "type": "card",
+              "cardId": "A_03_wellbeingConfigCard"
+            },
+            {
+              "type": "card",
+              "cardId": "A_03_engagementConfigCard"
+            },
+            {
+              "type": "card",
+              "cardId": "A_03_synthesizerConfigCard"
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "id": "footerWidget",
+      "children": [
+        {
+          "type": "richText",
+          "enabled": false,
+          "value": "Powered by PwC"
+        }
+      ]
+    }
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

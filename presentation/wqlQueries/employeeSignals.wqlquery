@@ -1,0 +1,4 @@
+{
+  "id": "employeeSignals",
+  "query": " SELECT worker, workerName, lens, riskScore, riskLevel, topDriver, timeOffScore, timeOffNote, workloadScore, workloadNote, tenureScore, tenureNote, recognitionScore, recognitionNote, compScore, compNote, skillGapScore, skillGapNote, skillGapCourses, lastRunDateTime FROM lighthouse_zfpglt_employeeSignals ORDER BY worker"
+}

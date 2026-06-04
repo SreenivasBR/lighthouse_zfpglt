@@ -1,0 +1,44 @@
+{
+  "id": 5,
+  "name": "LighthouseAgent",
+  "label": "Lighthouse Agent",
+  "defaultSecurityDomains": ["ManageLighthouseAgents"],
+  "defaultCollection": {
+    "name": "lighthouseAgents",
+    "label": "All Lighthouse Agents"
+  },
+  "fields": [
+    {
+      "id": 1,
+      "name": "agentName",
+      "type": "TEXT",
+      "label": "Agent Name",
+      "useForDisplay": true,
+      "isReferenceId": true
+    },
+    {
+      "id": 2,
+      "name": "agentType",
+      "type": "TEXT",
+      "label": "Agent Type"
+    },
+    {
+      "id": 3,
+      "name": "agentDescription",
+      "type": "TEXT",
+      "label": "Agent Description"
+    },
+    {
+      "id": 4,
+      "name": "isActive",
+      "type": "BOOLEAN",
+      "label": "Active"
+    },
+    {
+      "id": 5,
+      "name": "sortOrder",
+      "type": "INTEGER",
+      "label": "Sort Order"
+    }
+  ]
+}

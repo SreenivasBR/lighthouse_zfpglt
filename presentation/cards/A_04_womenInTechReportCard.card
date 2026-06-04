@@ -1,0 +1,23 @@
+{
+  "id": "A_04_womenInTechReportCard",
+  "header": {
+    "title": "Women in Tech",
+    "subtitle": "Retention and risk signals for women across technical roles.",
+    "icon": "wd-accent-people",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "View report",
+        "taskReference": {
+          "taskId": "A_04_Reporting"
+        }
+      }
+    ]
+  }
+}

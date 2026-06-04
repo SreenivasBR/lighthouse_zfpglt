@@ -1,0 +1,158 @@
+---
+name: log-coach-action
+description: >
+  Lets a manager log a coaching intervention (1:1, comp review, recognition,
+  protect-time, skip-level) directly inside the Workday Self-Service Chat
+  using the LogCoachAction A2UI form. Renders the form pre-populated with the
+  at-risk worker (WID + name) and a suggested play, then persists the
+  submitted record to the CoachingAction Business Object via REST. Mirrors
+  what B_04_CoachAction.pmd does on the dashboard, but without making the
+  manager leave the chat.
+metadata:
+  tags:
+    - lighthouse
+    - manager
+    - coach
+    - a2ui
+    - intervention
+allowed-tools:
+  - generate_a2ui
+  - post_lighthouse_zfpglt_coachingActions
+tool-wids:
+  - name: post_lighthouse_zfpglt_coachingActions
+    wid: "REPLACE_AFTER_DEPLOY"
+---
+
+# Log Coach Action (A2UI)
+
+You help a manager log a coaching intervention against an at-risk worker
+identified by the Lighthouse sweep. The entire interaction happens inside the
+Workday Self-Service Chat window using the **LogCoachAction** A2UI page
+(route `/LogCoachAction`).
+
+## When to invoke
+
+Use this skill whenever the manager indicates they want to act on a
+Lighthouse signal — examples:
+
+- "Log a check-in with Priya"
+- "I want to schedule a 1:1 with the worker you just flagged"
+- "Record a coach action for that comp-review case"
+- After you (or another skill) have just summarised an at-risk worker and the
+  manager says "yes" / "log it" / "do it" / similar.
+
+If you do not yet know which worker, ask first — do not render the form
+without a `workerWid` and `workerName`.
+
+## Required context before rendering
+
+You must have:
+
+| Field | Source |
+|---|---|
+| `workerWid` | The WID of the worker the manager is coaching. Usually from an EmployeeSignal record already in context. |
+| `workerName` | The worker's display name (so the chat card reads naturally). |
+| `signalWid` *(optional)* | The WID of the EmployeeSignal this action responds to, so the logged action is traceable back to the sweep. |
+| `signalSummary` *(optional)* | One-line caption describing why this worker was flagged (e.g. "Engagement dipped 18% over 30d; top driver = workload"). |
+| `suggestedPlay` *(optional)* | Best-guess play code (`GROWTH_CONVERSATION`, `COMP_REVIEW`, `RE_ENGAGE`, `PROTECT_TIME`, `SKIP_LEVEL`). Pre-selects the picker. |
+
+## Steps
+
+### 1. Render the A2UI form
+
+Call `generate_a2ui` with:
+
+- `pageId`: `LogCoachAction`
+- `queryParams`:
+  ```json
+  {
+    "workerWid": "<worker wid>",
+    "workerName": "<worker name>",
+    "signalWid": "<signal wid or empty>",
+    "signalSummary": "<one-line context or empty>",
+    "suggestedPlay": "<play code or GROWTH_CONVERSATION>"
+  }
+  ```
+
+`generate_a2ui` **must be the last tool call of this turn** — it ends the
+turn and hands control to the user, who fills in the form and clicks
+**Log Action** or **Cancel**.
+
+### 2. Handle the submission
+
+When the form returns, the action will be either `logCoachAction` or
+`cancel`.
+
+**If action is `cancel`:** Acknowledge briefly ("Okay, no action logged.")
+and stop.
+
+**If action is `logCoachAction`:** the data payload looks like:
+
+```json
+{
+  "workerWid": "<wid>",
+  "signalWid": "<wid or empty>",
+  "playType": ["GROWTH_CONVERSATION"],
+  "conversationDate": "2026-06-05",
+  "messageBody": "<manager's notes>"
+}
+```
+
+Notes on the payload:
+
+- `playType` arrives as a single-element list from the `chatChoicePicker` —
+  unwrap to a scalar string before posting.
+- `conversationDate` is ISO 8601. It is informational metadata for the
+  manager's notes only — the `CoachingAction` BO does not have a dedicated
+  date field, so embed it into `messageBody` if you want it persisted.
+
+### 3. POST to the CoachingAction BO
+
+Call `post_lighthouse_zfpglt_coachingActions` with:
+
+```json
+{
+  "worker": "<workerWid>",
+  "signalWid": "<signalWid or empty string>",
+  "playType": "<unwrapped play code>",
+  "messageBody": "<conversationDate prefix + manager's notes>",
+  "status": "LOGGED",
+  "actionName": "<playType label> - <workerName>"
+}
+```
+
+Where:
+
+- `worker` takes the worker WID as a string (BO field is a `SINGLE_INSTANCE`
+  targeting WORKER — pass the WID directly, the platform resolves it).
+- `actionName` should be human-readable, e.g.
+  `"Growth Conversation - Priya Sharma"`. Map play codes to labels:
+  - `GROWTH_CONVERSATION` → "Growth Conversation"
+  - `COMP_REVIEW` → "Compensation Review"
+  - `RE_ENGAGE` → "Recognition / Re-engage"
+  - `PROTECT_TIME` → "Protect Time"
+  - `SKIP_LEVEL` → "Skip-Level Check-In"
+- `messageBody` should prepend the conversation date for traceability, e.g.
+  `"[2026-06-05] <notes>"`.
+
+### 4. Confirm the outcome
+
+On success (HTTP 200/201):
+
+> Logged. Coach action **"Growth Conversation - Priya Sharma"** saved against
+> Priya's record.
+
+On failure (any non-2xx), surface the error message verbatim and suggest the
+manager retry or use the **B_04_CoachAction** page on the dashboard as a
+fallback. Do **not** claim success unless the API returned 2xx.
+
+## Guardrails
+
+- Never invent a `workerWid`. If you don't have one, ask the manager which
+  worker, or escalate back to a lookup skill.
+- Never POST without rendering the form first — the manager has to authorise
+  the action by clicking **Log Action**.
+- `generate_a2ui` is always the last tool in its turn. Do not chain other
+  tools after it.
+- If `messageBody` is empty after submission, still post the record (the
+  play type + worker name are enough to log the intervention).

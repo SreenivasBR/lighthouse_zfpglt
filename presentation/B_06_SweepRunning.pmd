@@ -1,0 +1,32 @@
+{
+  "id": "B_06_SweepRunning",
+  "presentation": {
+    "micro": "true",
+    "title": {
+      "type": "title",
+      "label": "Sweep In Progress"
+    },
+    "body": {
+      "type": "section",
+      "id": "runningSection",
+      "horizontal": false,
+      "children": [
+        {
+          "type": "richText",
+          "id": "runningMessage",
+          "value": "<p><b>Your sweep has started.</b></p><p>The Lighthouse agents are now analysing each selected worker across the signals you chose. This typically takes a minute or two to complete.</p><p>You can close this window and return to the Team Radar shortly — the results will appear there as each worker is processed.</p>"
+        }
+      ]
+    },
+    "footer": {
+      "type": "footer",
+      "children": [
+        
+      ]
+    },
+    "pageType": "VIEW"
+  },
+  "securityDomains": [
+    "SecureLighthousePages"
+  ]
+}

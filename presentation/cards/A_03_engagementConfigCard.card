@@ -1,0 +1,23 @@
+{
+  "id": "A_03_engagementConfigCard",
+  "header": {
+    "title": "Engagement Agents",
+    "subtitle": "Configure the Recognition, Skill-Gap, and Compensation agents.",
+    "icon": "wd-accent-award",
+    "indicator": {
+      "label": "Coming soon",
+      "color": "ORANGE"
+    }
+  },
+  "body": {
+    "type": "pillCard",
+    "pills": [
+      {
+        "label": "Configure",
+        "taskReference": {
+          "taskId": "A_03_ManagerConfig"
+        }
+      }
+    ]
+  }
+}
